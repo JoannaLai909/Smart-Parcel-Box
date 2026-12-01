@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Smart Parcel Box runtime data
+photos/
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Private configuration
+.env
+.env.*
+!.env.example
+config_local.py
+
+# macOS
+.DS_Store
+
+# Node-RED credentials
+*_cred.json
+
+# Python
+__pycache__/
+.venv/
