@@ -122,7 +122,7 @@ Smart-Parcel-Box/
 接受 Repository 協作者邀請並完成自己的 GitHub 身分驗證後，在個人電腦或 Raspberry Pi 終端機執行：
 
 ```bash
-git clone <repository-url>
+git clone [<repository-url>](https://github.com/JoannaLai909/Smart-Parcel-Box.git)
 cd Smart-Parcel-Box
 ```
 
