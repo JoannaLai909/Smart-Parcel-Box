@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# ==============================
+# Smart Parcel Box - Local Data
+# ==============================
+
+# Parcel photos (privacy)
+photos/
+
+# Local database and records
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local configuration and credentials
+.env.*
+!.env.example
+
+# Raspberry Pi temporary files
+*.swp
+*.swo
