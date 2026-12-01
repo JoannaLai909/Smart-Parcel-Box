@@ -3,20 +3,18 @@ import time
 
 from modules.sensor import (
     update_sensor,
-    is_parcel_present,
     detect_delivery,
+    get_sensor_state,
     close_sensor
 )
 
 try:
-    print("Smart Parcel Box - Sensor Test")
-    print("Press Ctrl+C to stop.")
+    print("Smart Parcel Box - Sensor Reliability Test")
+    print("Press Ctrl+C to stop.\n")
 
     while True:
         distance = update_sensor()
-        occupied = is_parcel_present()
-
-        status = "OCCUPIED" if occupied else "EMPTY"
+        status = get_sensor_state()
 
         print(
             f"Distance: {distance:.1f} cm | "
@@ -29,7 +27,7 @@ try:
         time.sleep(0.3)
 
 except KeyboardInterrupt:
-    print("\nSensor test stopped.")
+    print("\nTest stopped.")
 
 finally:
     close_sensor()
