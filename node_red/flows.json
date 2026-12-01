@@ -1,1 +1,635 @@
-[]
+[
+    {
+        "id": "865f975672059317",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "f4fcc5a870a977de",
+        "type": "ui-base",
+        "name": "My Dashboard",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "cb4ac1e7cf77317c",
+        "type": "ui-theme",
+        "name": "Default Theme",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#0d74ce",
+            "bgPage": "#f9f9fb",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "d3fa196549837880",
+        "type": "ui-page",
+        "name": "Page 1",
+        "ui": "f4fcc5a870a977de",
+        "path": "/page1",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "cb4ac1e7cf77317c",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "tabs": [],
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "9707cfcf3e674922",
+        "type": "ui-group",
+        "name": "Group 1",
+        "page": "d3fa196549837880",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "30feb289bdfbcc27",
+        "type": "ui-group",
+        "name": "Real-Time Status",
+        "page": "c50b01e0b05995e0",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "c1edc9ba097ca7fc",
+        "type": "ui-theme",
+        "name": "Smart Parcel Theme",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#0d74ce",
+            "bgPage": "#f9f9fb",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "c50b01e0b05995e0",
+        "type": "ui-page",
+        "name": "Home",
+        "ui": "f4fcc5a870a977de",
+        "path": "/home",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "c1edc9ba097ca7fc",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "tabs": [],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "c1753b53c97d9d84",
+        "type": "ui-group",
+        "name": "Latest Parcel Photo",
+        "page": "c50b01e0b05995e0",
+        "width": 6,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "722f02da978d5d5a",
+        "type": "ui-group",
+        "name": "Event History",
+        "page": "c50b01e0b05995e0",
+        "width": "12",
+        "height": 1,
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "6918ebe2d1ac33bd",
+        "type": "inject",
+        "z": "865f975672059317",
+        "name": "Parcel_Received",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "parcel received",
+        "payloadType": "str",
+        "x": 200,
+        "y": 180,
+        "wires": [
+            [
+                "f26f04dfdf17eb5f",
+                "06883d437e0559c5"
+            ]
+        ]
+    },
+    {
+        "id": "4c8162dcf00e3794",
+        "type": "inject",
+        "z": "865f975672059317",
+        "name": "Nothing",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "no parcel currently",
+        "payloadType": "str",
+        "x": 170,
+        "y": 260,
+        "wires": [
+            [
+                "f26f04dfdf17eb5f"
+            ]
+        ]
+    },
+    {
+        "id": "f26f04dfdf17eb5f",
+        "type": "ui-text",
+        "z": "865f975672059317",
+        "group": "30feb289bdfbcc27",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "Parcel Status",
+        "label": "Parcel Status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 470,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "2a1d5cc8b768a376",
+        "type": "inject",
+        "z": "865f975672059317",
+        "name": "Simulate Lock",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "Locked",
+        "payloadType": "str",
+        "x": 170,
+        "y": 360,
+        "wires": [
+            [
+                "c62fdb38f7ddc5e7"
+            ]
+        ]
+    },
+    {
+        "id": "4aa413339d4662c9",
+        "type": "inject",
+        "z": "865f975672059317",
+        "name": "Simulate Unlock",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "Unlocked",
+        "payloadType": "str",
+        "x": 180,
+        "y": 440,
+        "wires": [
+            [
+                "c62fdb38f7ddc5e7"
+            ]
+        ]
+    },
+    {
+        "id": "c62fdb38f7ddc5e7",
+        "type": "ui-text",
+        "z": "865f975672059317",
+        "group": "30feb289bdfbcc27",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "Lock Status",
+        "label": "Lock Status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 430,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "06883d437e0559c5",
+        "type": "function",
+        "z": "865f975672059317",
+        "name": "Get Delivery Time",
+        "func": "msg.payload = new Date().toLocaleString(\"en-GB\", {\n    timeZone: \"Asia/Taipei\",\n    hour12: false\n});\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 100,
+        "wires": [
+            [
+                "5d2c2ac6a92ac89b"
+            ]
+        ]
+    },
+    {
+        "id": "5d2c2ac6a92ac89b",
+        "type": "ui-text",
+        "z": "865f975672059317",
+        "group": "30feb289bdfbcc27",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "Delivery Time",
+        "label": "Delivery Time",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 680,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "4410d2f8f520d6cd",
+        "type": "inject",
+        "z": "865f975672059317",
+        "name": "Simulate Door Open",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "Door Open",
+        "payloadType": "str",
+        "x": 190,
+        "y": 520,
+        "wires": [
+            [
+                "050a8f471cb22683"
+            ]
+        ]
+    },
+    {
+        "id": "d44c1a8345d3e181",
+        "type": "inject",
+        "z": "865f975672059317",
+        "name": "Simulate Door Closed",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "Door Closed",
+        "payloadType": "str",
+        "x": 200,
+        "y": 600,
+        "wires": [
+            [
+                "050a8f471cb22683"
+            ]
+        ]
+    },
+    {
+        "id": "050a8f471cb22683",
+        "type": "ui-text",
+        "z": "865f975672059317",
+        "group": "30feb289bdfbcc27",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "name": "Door Status",
+        "label": "Door Status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 450,
+        "y": 560,
+        "wires": []
+    },
+    {
+        "id": "0c17d66e924277ef",
+        "type": "ui-template",
+        "z": "865f975672059317",
+        "group": "c1753b53c97d9d84",
+        "page": "",
+        "ui": "",
+        "name": "Parcel Photo",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "head": "",
+        "format": "\n<template>\n    <div style=\"text-align: center; padding: 15px;\">\n\n        <img\n            v-if=\"msg && msg.payload\"\n            :src=\"msg.payload\"\n            style=\"width: 100%; max-height: 300px;\n                   object-fit: contain; border-radius: 12px;\"\n        />\n\n        <div v-else style=\"padding: 40px; color: #888;\">\n            <div style=\"font-size: 48px;\">📦</div>\n            <p>No parcel photo available</p>\n        </div>\n\n    </div>\n</template>\n",
+        "noerr": 0,
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 510,
+        "y": 720,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c33f70e40586bc95",
+        "type": "inject",
+        "z": "865f975672059317",
+        "name": "Simulate Parcel Photo",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "\thttps://placehold.co/600x400?text=Parcel+Photo",
+        "payloadType": "str",
+        "x": 220,
+        "y": 720,
+        "wires": [
+            [
+                "0c17d66e924277ef"
+            ]
+        ]
+    },
+    {
+        "id": "f3604c0a1255f677",
+        "type": "inject",
+        "z": "865f975672059317",
+        "name": "Simulate History",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 200,
+        "y": 840,
+        "wires": [
+            [
+                "092a937c0ca25e42"
+            ]
+        ]
+    },
+    {
+        "id": "092a937c0ca25e42",
+        "type": "function",
+        "z": "865f975672059317",
+        "name": "Generate Sample History",
+        "func": "\nmsg.payload = [\n    {\n        Time: \"2026-12-01 13:20:35\",\n        Event: \"Parcel Delivery\",\n        Result: \"Success\"\n    },\n    {\n        Time: \"2026-12-01 13:35:12\",\n        Event: \"RFID Verification\",\n        Result: \"Denied\"\n    },\n    {\n        Time: \"2026-12-01 13:40:08\",\n        Event: \"RFID Verification\",\n        Result: \"Granted\"\n    },\n    {\n        Time: \"2026-12-01 13:41:22\",\n        Event: \"Parcel Pickup\",\n        Result: \"Success\"\n    }\n];\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 840,
+        "wires": [
+            [
+                "4635216e189fba35"
+            ]
+        ]
+    },
+    {
+        "id": "4635216e189fba35",
+        "type": "ui-table",
+        "z": "865f975672059317",
+        "group": "722f02da978d5d5a",
+        "name": "Event History Table",
+        "label": "",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "maxrows": 0,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": true,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "mobileBreakpoint": "sm",
+        "mobileBreakpointType": "defaults",
+        "action": "append",
+        "className": "",
+        "x": 770,
+        "y": 840,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ef5317c118f1eece",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.37.0"
+        }
+    }
+]
