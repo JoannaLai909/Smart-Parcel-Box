@@ -11,13 +11,34 @@ DB_PATH = DATA_DIR / "parcel_box.db"
 # Development mode
 SIMULATION_MODE = True
 
+# ==============================
 # GPIO configuration (BCM)
-IR_DELIVERY_PIN = None
-IR_PRESENCE_PIN = None
-SERVO_PIN = None
-DOOR_SENSOR_PIN = None
-LED_GREEN_PIN = None
-LED_RED_PIN = None
+# ==============================
+
+# Anna - Ultrasonic Sensor
+ULTRASONIC_TRIGGER_PIN = 5
+ULTRASONIC_ECHO_PIN = 6
+
+# Shammy - RFID (SPI0)
+RFID_SDA_PIN = 8
+RFID_SCK_PIN = 11
+RFID_MOSI_PIN = 10
+RFID_MISO_PIN = 9
+RFID_RST_PIN = 25
+
+# Shammy - Servo
+SERVO_PIN = 18
+
+# Shammy - Door Sensor
+DOOR_SENSOR_PIN = 17
+
+# Shammy - LCD (I2C)
+LCD_SDA_PIN = 2
+LCD_SCL_PIN = 3
+
+# Shammy - LED
+LED_GREEN_PIN = 23
+LED_RED_PIN = 24
 
 # System status
 STATUS_EMPTY = "EMPTY"
