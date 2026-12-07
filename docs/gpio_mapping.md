@@ -1,27 +1,42 @@
 
-# GPIO Pin Mapping
+# Smart Parcel Box — GPIO Pin Mapping
 
-GPIO 腳位統一採用 BCM 編號。
+All GPIO numbers use BCM numbering.
 
-Raspberry Pi 型號：TBD
+## GPIO Assignment
 
-| Hardware | Interface | BCM GPIO | Owner |
-|---|---|---|---|
-| IR Sensor - Delivery | GPIO Input | TBD | Anna |
-| IR Sensor - Presence | GPIO Input | TBD | Anna |
-| Camera | CSI / USB | TBD | Anna |
-| RFID | 預計 SPI | TBD | Shammy |
-| Servo | PWM | TBD | Shammy |
-| Door Sensor | GPIO Input | TBD | Shammy |
-| LCD | 預計 I2C | TBD | Shammy |
-| LED Green | GPIO Output | TBD | Shammy |
-| LED Red | GPIO Output | TBD | Shammy |
+| Hardware | Signal | BCM GPIO | Physical Pin | Owner |
+|---|---|---|---|---|
+| Ultrasonic Sensor | Trigger | 5 | 29 | Anna |
+| Ultrasonic Sensor | Echo | 6 | 31 | Anna |
+| Camera | CSI / USB | N/A | N/A | Anna |
+| RFID | SDA / SS | 8 | 24 | Shammy |
+| RFID | SCK | 11 | 23 | Shammy |
+| RFID | MOSI | 10 | 19 | Shammy |
+| RFID | MISO | 9 | 21 | Shammy |
+| RFID | RST | 25 | 22 | Shammy |
+| Servo | PWM | 18 | 12 | Shammy |
+| Door Sensor | Signal | 17 | 11 | Shammy |
+| LCD | SDA | 2 | 3 | Shammy |
+| LCD | SCL | 3 | 5 | Shammy |
+| Green LED | Signal | 23 | 16 | Shammy |
+| Red LED | Signal | 24 | 18 | Shammy |
 
-## 注意事項
+## Hardware Requirements
 
-- Raspberry Pi GPIO 為 3.3V 邏輯。
-- 不可直接將 5V 訊號輸入 GPIO。
-- Servo 建議使用適當的獨立電源。
-- Servo 電源與 Raspberry Pi 必須共地。
-- GPIO 腳位確認後統一寫入 config.py。
-- 未確認硬體型號前，不進行正式接線。
+- Raspberry Pi GPIO uses 3.3V logic.
+- Never connect a 5V signal directly to GPIO.
+- Use voltage division or level shifting for a 5V ultrasonic Echo signal.
+- Use a suitable external power supply for the servo.
+- Connect the external power supply and Raspberry Pi grounds.
+- Use current-limiting resistors for LEDs.
+- Enable SPI for RFID.
+- Enable I2C for LCD.
+- Verify hardware voltage and interface compatibility before wiring.
+- GPIO configuration must be managed in config.py.
+- Discuss any GPIO changes with all team members.
+
+## Status
+
+Proposed GPIO allocation.
+Hardware models and electrical compatibility must be confirmed before wiring.

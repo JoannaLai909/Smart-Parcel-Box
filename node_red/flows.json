@@ -100,22 +100,6 @@
         "tab": ""
     },
     {
-        "id": "30feb289bdfbcc27",
-        "type": "ui-group",
-        "name": "Real-Time Status",
-        "page": "c50b01e0b05995e0",
-        "width": 6,
-        "height": 1,
-        "order": 1,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": ""
-    },
-    {
         "id": "c1edc9ba097ca7fc",
         "type": "ui-theme",
         "name": "Smart Parcel Theme",
@@ -195,6 +179,22 @@
         "width": "12",
         "height": 1,
         "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "30feb289bdfbcc27",
+        "type": "ui-group",
+        "name": "Real-Time Status",
+        "page": "c50b01e0b05995e0",
+        "width": 6,
+        "height": 1,
+        "order": 1,
         "showTitle": true,
         "className": "",
         "visible": "true",
@@ -625,11 +625,88 @@
         ]
     },
     {
-        "id": "ef5317c118f1eece",
-        "type": "global-config",
-        "env": [],
-        "modules": {
-            "@flowfuse/node-red-dashboard": "1.37.0"
-        }
+        "id": "4af7c5222db0cc9b",
+        "type": "http in",
+        "z": "865f975672059317",
+        "name": "Receive System Data",
+        "url": "/parcel/update",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 140,
+        "y": 1100,
+        "wires": [
+            [
+                "7e6cc1588c77f084",
+                "93c16f0233b48b0e"
+            ]
+        ]
+    },
+    {
+        "id": "bf4e1195ebb3bdae",
+        "type": "http response",
+        "z": "865f975672059317",
+        "name": "Update Response",
+        "statusCode": "",
+        "headers": {},
+        "x": 830,
+        "y": 1300,
+        "wires": []
+    },
+    {
+        "id": "93c16f0233b48b0e",
+        "type": "function",
+        "z": "865f975672059317",
+        "name": "Process System Data",
+        "func": "\nconst data = msg.payload;\n\nif (!data || typeof data.parcel_present !== \"boolean\"\n    || typeof data.locked !== \"boolean\"\n    || typeof data.door_closed !== \"boolean\"\n    || !Array.isArray(data.history)) {\n\n    msg.statusCode = 400;\n    msg.payload = {\n        success: false,\n        error: \"Invalid system data\"\n    };\n\n    return [null, null, null, null, null, null, msg];\n}\n\n// Output 1: Parcel Status\nconst parcel = {\n    payload: data.parcel_present\n        ? \"Parcel Arrived\"\n        : \"No Parcel\"\n};\n\n// Output 2: Lock Status\nconst lock = {\n    payload: data.locked\n        ? \"Locked\"\n        : \"Unlocked\"\n};\n\n// Output 3: Door Status\nconst door = {\n    payload: data.door_closed\n        ? \"Door Closed\"\n        : \"Door Open\"\n};\n\n// Output 4: Delivery Time\nconst time = {\n    payload: data.delivery_time || \"--\"\n};\n\n// Output 5: Parcel Photo\nconst photo = {\n    payload: data.photo || \"\"\n};\n\n// Output 6: Event History\nconst history = {\n    payload: data.history\n};\n\n// Output 7: HTTP Response\nmsg.statusCode = 200;\n\nmsg.payload = {\n    success: true,\n    message: \"Dashboard updated\"\n};\n\nreturn [\n    parcel,\n    lock,\n    door,\n    time,\n    photo,\n    history,\n    msg\n];\n",
+        "outputs": 7,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 1260,
+        "wires": [
+            [
+                "f26f04dfdf17eb5f"
+            ],
+            [
+                "c62fdb38f7ddc5e7"
+            ],
+            [
+                "050a8f471cb22683"
+            ],
+            [
+                "5d2c2ac6a92ac89b"
+            ],
+            [
+                "0c17d66e924277ef"
+            ],
+            [
+                "4635216e189fba35"
+            ],
+            [
+                "bf4e1195ebb3bdae"
+            ]
+        ]
+    },
+    {
+        "id": "7e6cc1588c77f084",
+        "type": "debug",
+        "z": "865f975672059317",
+        "name": "Incoming System Data",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 840,
+        "y": 1100,
+        "wires": []
     }
 ]
