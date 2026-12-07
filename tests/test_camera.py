@@ -1,5 +1,5 @@
-
 from modules.camera import take_photo
+
 
 def test_camera():
     photo_path = take_photo()
