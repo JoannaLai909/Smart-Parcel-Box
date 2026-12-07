@@ -222,25 +222,34 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Smart Parcel Box runtime data
+# ==============================
+# Smart Parcel Box - Local Data
+# ==============================
+
+# Parcel photos and local database
 photos/
 data/
 *.db
 *.sqlite
 *.sqlite3
 
-# Private configuration
+# Private configuration and credentials
 .env
 .env.*
 !.env.example
 config_local.py
 
-# macOS
-.DS_Store
-
 # Node-RED credentials
 *_cred.json
+
+# Raspberry Pi temporary files
+*.swp
+*.swo
+
+# macOS
+.DS_Store
 
 # Python
 __pycache__/
 .venv/
+
