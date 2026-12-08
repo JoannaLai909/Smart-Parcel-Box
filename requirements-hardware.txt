@@ -1,0 +1,6 @@
+gpiozero
+lgpio
+spidev
+smbus2
+RPLCD==1.4.0
+git+https://github.com/hoffie/pi-rc522-gpiozero.git
