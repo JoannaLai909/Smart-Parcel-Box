@@ -7,14 +7,12 @@ Supports:
 - Simulation mode
 - Raspberry Pi hardware mode
 - Unified hardware interfaces
+- Safe initialization
+- Safe door locking
+- Hardware resource cleanup
 """
 
 import config
-
-from modules import rfid
-from modules import servo
-from modules import door
-from modules import display
 
 
 class Hardware:
@@ -26,18 +24,56 @@ class Hardware:
         self.sensor = None
         self.camera = None
 
+        self.rfid = None
+        self.servo = None
+        self.door = None
+        self.display = None
+
         self._cleanup_functions = []
 
         self._locked = None
         self.initialized = False
 
     # ==============================
-    # Initialization
+    # Module initialization
+    # ==============================
+
+    def _initialize_module(self, module):
+
+        cleanup = getattr(
+            module, "cleanup", None
+        )
+
+        if cleanup is not None:
+
+            self._cleanup_functions.append(
+                cleanup
+            )
+
+        module.initialize()
+
+    # ==============================
+    # Hardware initialization
     # ==============================
 
     def initialize(self):
 
+        if self.initialized:
+            return
+
         try:
+
+            from modules import rfid
+            from modules import servo
+            from modules import door
+            from modules import display
+
+            self.rfid = rfid
+            self.servo = servo
+            self.door = door
+            self.display = display
+
+            # Initialize parcel sensor and camera.
 
             if self.simulation_mode:
 
@@ -46,11 +82,9 @@ class Hardware:
                 self.sensor = simulation
                 self.camera = simulation
 
-                self._cleanup_functions.append(
-                    simulation.cleanup
+                self._initialize_module(
+                    simulation
                 )
-
-                simulation.initialize()
 
                 print("[Hardware] Simulation mode")
 
@@ -62,7 +96,8 @@ class Hardware:
                 self.sensor = sensor
                 self.camera = camera
 
-                # Compatible with Anna's current API
+                # Compatible with Anna's current API.
+
                 sensor_cleanup = getattr(
                     sensor,
                     "cleanup",
@@ -70,49 +105,75 @@ class Hardware:
                 )
 
                 if sensor_cleanup:
+
                     self._cleanup_functions.append(
                         sensor_cleanup
                     )
 
                 if hasattr(sensor, "initialize"):
+
                     sensor.initialize()
 
                 if hasattr(camera, "cleanup"):
+
                     self._cleanup_functions.append(
                         camera.cleanup
                     )
 
                 if hasattr(camera, "initialize"):
+
                     camera.initialize()
 
                 print("[Hardware] Raspberry Pi mode")
 
-            # Initialize shared hardware modules
-            for module in (rfid, door, servo, display):
+            # Initialize door sensor before servo.
 
-                self._cleanup_functions.append(
-                    module.cleanup
-                )
+            self._initialize_module(
+                self.door
+            )
 
-                module.initialize()
-
-            if self.is_door_closed():
-
-                self.lock()
-
-            else:
+            if not self.is_door_closed():
 
                 raise RuntimeError(
-                    "Pickup door is open during startup."
+                    "Pickup door is open during startup. "
+                    "Close the door before starting."
                 )
+
+            # Initialize servo only when door is closed.
+
+            self._initialize_module(
+                self.servo
+            )
+
+            # Recheck door before locking.
+
+            self.lock()
+
+            # Initialize remaining modules.
+
+            self._initialize_module(
+                self.rfid
+            )
+
+            self._initialize_module(
+                self.display
+            )
 
             self.initialized = True
 
-            print("[Hardware] Initialization completed")
+            print(
+                "[Hardware] Initialization completed"
+            )
 
-        except Exception:
+        except Exception as error:
+
+            print(
+                f"[Hardware] Initialization failed: "
+                f"{error}"
+            )
 
             self.cleanup()
+
             raise
 
     # ==============================
@@ -129,7 +190,10 @@ class Hardware:
 
     def get_sensor_state(self):
 
-        if hasattr(self.sensor, "get_sensor_state"):
+        if hasattr(
+            self.sensor,
+            "get_sensor_state"
+        ):
 
             return self.sensor.get_sensor_state()
 
@@ -153,11 +217,11 @@ class Hardware:
 
     def read_card(self):
 
-        return rfid.read_card()
+        return self.rfid.read_card()
 
     def verify_card(self, uid):
 
-        return rfid.verify_card(uid)
+        return self.rfid.verify_card(uid)
 
     # ==============================
     # Servo
@@ -173,15 +237,21 @@ class Hardware:
 
         self._locked = None
 
-        servo.lock()
+        self.servo.lock()
 
         self._locked = True
 
     def unlock(self):
 
+        if not self.is_door_closed():
+
+            raise RuntimeError(
+                "Cannot start unlock while door is open."
+            )
+
         self._locked = None
 
-        servo.unlock()
+        self.servo.unlock()
 
         self._locked = False
 
@@ -195,7 +265,21 @@ class Hardware:
 
     def is_door_closed(self):
 
-        return door.is_door_closed()
+        if self.door is None:
+
+            raise RuntimeError(
+                "Door sensor is not initialized."
+            )
+
+        result = self.door.is_door_closed()
+
+        if not isinstance(result, bool):
+
+            raise RuntimeError(
+                "Invalid door sensor state."
+            )
+
+        return result
 
     # ==============================
     # LCD and LED
@@ -203,7 +287,7 @@ class Hardware:
 
     def show_status(self, status):
 
-        display.show_status(status)
+        self.display.show_status(status)
 
     # ==============================
     # Simulation commands
@@ -233,29 +317,53 @@ class Hardware:
 
         self.require_simulation()
 
-        rfid.simulate_card(uid)
+        self.rfid.simulate_card(uid)
 
     def simulate_door_open(self):
 
         self.require_simulation()
 
-        door.simulate_door_open()
+        self.door.simulate_door_open()
 
     def simulate_door_close(self):
 
         self.require_simulation()
 
-        door.simulate_door_close()
+        self.door.simulate_door_close()
 
     # ==============================
-    # Cleanup
+    # Hardware cleanup
     # ==============================
 
-    def cleanup(self):
+    def cleanup(self, skip_camera=False):
+
+        camera_cleanup = getattr(
+            self.camera,
+            "cleanup",
+            None
+        )
+
+        deferred_cleanup = []
 
         for cleanup_function in reversed(
             self._cleanup_functions
         ):
+
+            if (
+                skip_camera
+                and not self.simulation_mode
+                and cleanup_function == camera_cleanup
+            ):
+
+                deferred_cleanup.append(
+                    cleanup_function
+                )
+
+                print(
+                    "[Hardware] Camera cleanup deferred"
+                )
+
+                continue
 
             try:
 
@@ -264,10 +372,11 @@ class Hardware:
             except Exception as error:
 
                 print(
-                    f"[Hardware] Cleanup error: {error}"
+                    f"[Hardware] Cleanup error: "
+                    f"{error}"
                 )
 
-        self._cleanup_functions.clear()
+        self._cleanup_functions = deferred_cleanup
 
         self.initialized = False
         self._locked = None

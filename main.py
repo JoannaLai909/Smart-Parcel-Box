@@ -55,6 +55,7 @@ class ParcelBoxController:
 
         self.pickup_session = False
         self.door_opened = False
+        self.unexpected_door_open = False
         self.parcel_before_pickup = False
 
         self.unlock_deadline = None
@@ -501,10 +502,52 @@ class ParcelBoxController:
 
     def monitor_door(self):
 
+        door_closed = self.hardware.is_door_closed()
+
+        # Unexpected door opening
+        # outside an authorized pickup session.
+
         if not self.pickup_session:
+
+            if not door_closed:
+
+                if not self.unexpected_door_open:
+
+                    self.unexpected_door_open = True
+
+                    self.set_status(
+                        config.STATUS_ERROR
+                    )
+
+                    self.record_event(
+                        config.EVENT_ERROR
+                    )
+
+                    print(
+                        "[Warning] Unexpected door opening"
+                    )
+
+                return
+
+            if self.unexpected_door_open:
+
+                self.hardware.lock()
+
+                self.unexpected_door_open = False
+
+                self.restore_parcel_status()
+
+                self.dashboard_dirty = True
+
+                print(
+                    "[System] Door secured"
+                )
+
             return
 
-        if not self.hardware.is_door_closed():
+        # Normal authorized pickup process.
+
+        if not door_closed:
 
             if not self.door_opened:
 
@@ -676,6 +719,17 @@ class ParcelBoxController:
 
         self.process_camera_results()
 
+        # Do not process normal delivery or access
+        # while the pickup door is unexpectedly open.
+
+        if self.unexpected_door_open:
+
+            self.set_status(
+                config.STATUS_ERROR
+            )
+
+            return
+
         if (
             sensor_ready
             and not self.pending_pickup_check
@@ -740,7 +794,10 @@ class ParcelBoxController:
                 self.pending_pickup_check,
 
             "camera_busy":
-                self.camera_busy
+                self.camera_busy,
+
+            "unexpected_door_open":
+                self.unexpected_door_open
         }
 
     def show_system_state(self):
@@ -914,13 +971,17 @@ class ParcelBoxController:
 
                 else:
 
-                    print("[Warning] Door remains open")
+                    print(
+                        "[Warning] Door remains open"
+                    )
 
         except Exception as error:
 
-            print(f"[System] Shutdown error: {error}")
+            print(
+                f"[System] Shutdown error: {error}"
+            )
 
-        # Stop camera before releasing hardware.
+        # Stop camera worker.
 
         camera_stopped = True
 
@@ -946,24 +1007,35 @@ class ParcelBoxController:
 
             camera_stopped = False
 
-            print(f"[Camera] Shutdown error: {error}")
+            print(
+                f"[Camera] Shutdown error: {error}"
+            )
+
+        # Stop dashboard and release hardware.
 
         finally:
 
-            self.dashboard_worker.stop()
+            try:
 
-            if camera_stopped:
+                self.dashboard_worker.stop()
 
-                self.hardware.cleanup()
+            finally:
 
-            else:
-
-                print(
-                    "[Warning] Camera shutdown incomplete; "
-                    "hardware cleanup skipped"
+                self.hardware.cleanup(
+                    skip_camera=not camera_stopped
                 )
 
-        print("[System] Shutdown completed")
+        if not camera_stopped:
+
+            print(
+                "[Warning] Camera shutdown incomplete"
+            )
+
+        else:
+
+            print(
+                "[System] Shutdown completed"
+            )
 
 
 # ==================================
