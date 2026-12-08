@@ -56,3 +56,10 @@ EVENT_PICKUP = "PICKUP"
 EVENT_ACCESS_GRANTED = "ACCESS_GRANTED"
 EVENT_ACCESS_DENIED = "ACCESS_DENIED"
 EVENT_ERROR = "ERROR"
+
+# ==============================
+# System timing configuration
+# ==============================
+
+UNLOCK_TIMEOUT = 15.0
+POLL_INTERVAL = 0.1

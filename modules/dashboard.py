@@ -3,13 +3,21 @@
 Dashboard Communication Module
 Owner: Joanna
 
-Send system status and event history
-to Node-RED using HTTP POST.
+Features:
+- HTTP JSON communication
+- Asynchronous dashboard updates
+- Latest-state queue
+- Automatic reconnection
+- Photo encoding
+- SQLite event history
 """
 
 import json
 import base64
 import mimetypes
+import threading
+import queue
+import sqlite3
 
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -24,7 +32,6 @@ DASHBOARD_URL = (
 
 
 def encode_photo(photo_path):
-    """Convert a local photo into a data URL."""
 
     if not photo_path:
         return None
@@ -51,9 +58,7 @@ def encode_photo(photo_path):
         path.read_bytes()
     ).decode("utf-8")
 
-    return (
-        f"data:{mime_type};base64,{encoded}"
-    )
+    return f"data:{mime_type};base64,{encoded}"
 
 
 def format_history():
@@ -94,7 +99,6 @@ def format_history():
 
 
 def update_dashboard(system_state):
-    """Send current system data to Node-RED."""
 
     try:
 
@@ -126,14 +130,135 @@ def update_dashboard(system_state):
 
             response.read()
 
-        print("[Dashboard] Updated successfully")
-
         return True
 
-    except (URLError, OSError, ValueError) as error:
+    except (
+        URLError,
+        OSError,
+        ValueError,
+        sqlite3.Error
+    ) as error:
 
-        print(
-            f"[Dashboard] Update failed: {error}"
-        )
+        print(f"[Dashboard] Update failed: {error}")
 
         return False
+
+
+# ==================================
+# Asynchronous Dashboard Worker
+# ==================================
+
+class DashboardWorker:
+
+    def __init__(self):
+
+        self.state_queue = queue.Queue(maxsize=1)
+
+        self.stop_event = threading.Event()
+
+        self.thread = None
+
+        self.online = None
+
+    def start(self):
+
+        if self.thread and self.thread.is_alive():
+            return
+
+        self.stop_event.clear()
+
+        self.thread = threading.Thread(
+            target=self.run,
+            daemon=True
+        )
+
+        self.thread.start()
+
+        print("[Dashboard] Worker started")
+
+    def submit(self, system_state):
+
+        if self.stop_event.is_set():
+            return False
+
+        if not self.thread or not self.thread.is_alive():
+            return False
+
+        state = dict(system_state)
+
+        # Remove outdated queued state.
+
+        try:
+            self.state_queue.get_nowait()
+        except queue.Empty:
+            pass
+
+        try:
+
+            self.state_queue.put_nowait(state)
+
+            return True
+
+        except queue.Full:
+
+            return False
+
+    def run(self):
+
+        while not self.stop_event.is_set():
+
+            try:
+
+                state = self.state_queue.get(
+                    timeout=0.5
+                )
+
+            except queue.Empty:
+
+                continue
+
+            try:
+
+                success = update_dashboard(state)
+
+            except Exception as error:
+
+                print(
+                    f"[Dashboard] Worker error: {error}"
+                )
+
+                success = False
+
+            if success:
+
+                if self.online is not True:
+
+                    print("[Dashboard] Connected")
+
+                self.online = True
+
+            else:
+
+                if self.online is not False:
+
+                    print("[Dashboard] Disconnected")
+
+                self.online = False
+
+    def stop(self):
+
+        self.stop_event.set()
+
+        if self.thread:
+
+            self.thread.join(timeout=4)
+
+            if self.thread.is_alive():
+
+                print(
+                    "[Dashboard] Worker still stopping"
+                )
+
+                return
+
+        print("[Dashboard] Worker stopped")

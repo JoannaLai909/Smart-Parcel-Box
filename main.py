@@ -3,39 +3,72 @@
 Smart Parcel Box - Main Controller
 Owner: Joanna
 
-Simulation version:
-- Parcel delivery
-- Automatic photo capture
-- RFID verification
-- Door lock control
-- Parcel pickup
-- Event history
+Features:
+- Simulation and Raspberry Pi hardware modes
+- Hardware abstraction layer
+- Asynchronous camera capture
+- Asynchronous dashboard communication
+- RFID access control
+- Automatic door locking
+- Unlock timeout
+- Sensor fault handling
+- Delayed pickup confirmation
+- SQLite event history
+- Delivery data recovery
 """
+
+import time
+import threading
+import queue
 
 import config
 
 from modules import database
-from modules import simulation
-from modules import rfid
-from modules import servo
-from modules import door
-from modules import display
 from modules import dashboard
+from modules.hardware import Hardware
+from modules.camera_worker import CameraWorker
 
 
 class ParcelBoxController:
 
     def __init__(self):
 
+        self.hardware = Hardware()
+
+        self.dashboard_worker = (
+            dashboard.DashboardWorker()
+        )
+
+        self.camera_worker = CameraWorker(
+            self.hardware.take_photo
+        )
+
         self.running = False
         self.status = config.STATUS_EMPTY
 
         self.latest_photo = None
         self.delivery_time = None
+        self.latest_delivery_id = None
+
+        self.camera_busy = False
+        self.pending_camera_event_id = None
 
         self.pickup_session = False
         self.door_opened = False
         self.parcel_before_pickup = False
+
+        self.unlock_deadline = None
+
+        self.last_dashboard_state = None
+        self.last_dashboard_update = 0
+        self.dashboard_dirty = True
+
+        self.sensor_fault = False
+        self.last_sensor_state = None
+        self.last_confirmed_presence = None
+
+        self.pending_pickup_check = False
+        self.pickup_check_deadline = None
 
     # ==============================
     # System initialization
@@ -43,27 +76,54 @@ class ParcelBoxController:
 
     def initialize(self):
 
-        if not config.SIMULATION_MODE:
-            raise NotImplementedError(
-                "Hardware integration is not ready."
-            )
-
         database.initialize()
 
-        simulation.initialize()
-        rfid.initialize()
-        door.initialize()
-        servo.initialize()
-        display.initialize()
+        self.hardware.initialize()
 
-        self.running = True
+        try:
 
-        self.set_status(config.STATUS_EMPTY)
+            self.restore_delivery_data()
 
-        print("[System] Smart Parcel Box Ready")
-        dashboard.update_dashboard(
-            self.get_system_state()
-        )
+            self.running = True
+
+            self.restore_parcel_status()
+
+            self.dashboard_worker.start()
+
+            if not config.SIMULATION_MODE:
+
+                self.camera_worker.start()
+
+            print("[System] Smart Parcel Box Ready")
+
+            self.update_dashboard(force=True)
+
+        except Exception:
+
+            self.running = False
+            raise
+
+    # ==============================
+    # Data recovery
+    # ==============================
+
+    def restore_delivery_data(self):
+
+        latest = database.get_latest_delivery()
+
+        if latest:
+
+            self.latest_delivery_id = latest["id"]
+
+            self.delivery_time = latest["timestamp"]
+
+            self.latest_photo = latest["photo_path"]
+
+            print("[System] Delivery data restored")
+
+        else:
+
+            print("[System] No previous delivery")
 
     # ==============================
     # System status
@@ -71,22 +131,118 @@ class ParcelBoxController:
 
     def set_status(self, status):
 
-        self.status = status
+        if self.status != status:
 
-        display.show_status(status)
+            self.status = status
 
-        print(f"[System] Status: {status}")
+            self.hardware.show_status(status)
+
+            print(f"[System] Status: {status}")
+
+            self.dashboard_dirty = True
 
     def restore_parcel_status(self):
 
-        if simulation.is_parcel_present():
+        sensor_state = self.hardware.get_sensor_state()
+
+        if sensor_state == "OCCUPIED":
+
             self.set_status(
                 config.STATUS_PARCEL_ARRIVED
             )
-        else:
+
+        elif sensor_state == "EMPTY":
+
             self.set_status(
                 config.STATUS_EMPTY
             )
+
+        else:
+
+            self.set_status(
+                config.STATUS_ERROR
+            )
+
+    # ==============================
+    # Sensor monitoring
+    # ==============================
+
+    def monitor_sensor(self):
+
+        sensor_state = self.hardware.get_sensor_state()
+
+        if sensor_state not in ("EMPTY", "OCCUPIED"):
+
+            if sensor_state != self.last_sensor_state:
+
+                if sensor_state != "UNKNOWN":
+
+                    self.record_event(
+                        config.EVENT_ERROR
+                    )
+
+            self.last_sensor_state = sensor_state
+
+            if not self.sensor_fault:
+
+                self.sensor_fault = True
+
+                self.set_status(
+                    config.STATUS_ERROR
+                )
+
+                print(f"[Sensor] {sensor_state}")
+
+            return False
+
+        self.last_sensor_state = sensor_state
+
+        self.last_confirmed_presence = (
+            sensor_state == "OCCUPIED"
+        )
+
+        if self.sensor_fault:
+
+            self.sensor_fault = False
+
+            print("[Sensor] Recovered")
+
+            if self.pickup_session:
+
+                if self.hardware.is_door_closed():
+
+                    self.set_status(
+                        config.STATUS_DOOR_UNLOCKED
+                    )
+
+                else:
+
+                    self.set_status(
+                        config.STATUS_DOOR_OPEN
+                    )
+
+            else:
+
+                self.restore_parcel_status()
+
+            self.dashboard_dirty = True
+
+        return True
+
+    # ==============================
+    # Database event recording
+    # ==============================
+
+    def record_event(self, event_type, photo_path=None):
+
+        event_id = database.save_event(
+            event_type,
+            photo_path
+        )
+
+        self.dashboard_dirty = True
+
+        return event_id
 
     # ==============================
     # Delivery process
@@ -98,32 +254,150 @@ class ParcelBoxController:
 
         self.latest_photo = None
 
-        try:
-            self.latest_photo = (
-                simulation.take_photo()
-            )
+        # Record delivery immediately.
 
-        except Exception as error:
-
-            print(f"[Camera] Error: {error}")
-
-            database.save_event(
-                config.EVENT_ERROR
-            )
-
-        database.save_event(
-            config.EVENT_DELIVERY,
-            self.latest_photo
+        event_id = self.record_event(
+            config.EVENT_DELIVERY
         )
+
+        self.latest_delivery_id = event_id
 
         latest = database.get_latest_delivery()
 
         if latest:
+
             self.delivery_time = latest["timestamp"]
 
         self.set_status(
             config.STATUS_PARCEL_ARRIVED
         )
+
+        # Simulation mode:
+        # Preserve compatibility with existing tests.
+
+        if config.SIMULATION_MODE:
+
+            try:
+
+                photo_path = self.hardware.take_photo()
+
+                if not photo_path:
+
+                    raise RuntimeError(
+                        "Camera returned no photo"
+                    )
+
+                if not database.update_event_photo(
+                    event_id,
+                    photo_path
+                ):
+
+                    raise RuntimeError(
+                        "Failed to update delivery photo"
+                    )
+
+                self.latest_photo = str(photo_path)
+
+            except Exception as error:
+
+                print(f"[Camera] Error: {error}")
+
+                self.record_event(
+                    config.EVENT_ERROR
+                )
+
+        # Hardware mode:
+        # Submit capture task to camera worker.
+
+        else:
+
+            self.camera_busy = True
+
+            self.pending_camera_event_id = event_id
+
+            submitted = self.camera_worker.submit(
+                event_id
+            )
+
+            if submitted:
+
+                print("[Camera] Capture requested")
+
+            else:
+
+                self.camera_busy = False
+
+                self.pending_camera_event_id = None
+
+                self.record_event(
+                    config.EVENT_ERROR
+                )
+
+                print("[Camera] Failed to submit capture")
+
+        self.dashboard_dirty = True
+
+    # ==============================
+    # Camera result processing
+    # ==============================
+
+    def process_camera_results(self):
+
+        if config.SIMULATION_MODE:
+            return
+
+        while True:
+
+            result = self.camera_worker.get_result()
+
+            if result is None:
+                break
+
+            event_id = result["event_id"]
+
+            if event_id == self.pending_camera_event_id:
+
+                self.camera_busy = False
+
+                self.pending_camera_event_id = None
+
+            if result["success"] and result["photo_path"]:
+
+                photo_path = result["photo_path"]
+
+                updated = database.update_event_photo(
+                    event_id,
+                    photo_path
+                )
+
+                if updated:
+
+                    if event_id == self.latest_delivery_id:
+
+                        self.latest_photo = str(photo_path)
+
+                    print("[Camera] Capture completed")
+
+                else:
+
+                    self.record_event(
+                        config.EVENT_ERROR
+                    )
+
+                    print("[Camera] Photo update failed")
+
+            else:
+
+                print(
+                    f"[Camera] Capture failed: "
+                    f"{result['error']}"
+                )
+
+                self.record_event(
+                    config.EVENT_ERROR
+                )
+
+            self.dashboard_dirty = True
 
     # ==============================
     # RFID verification
@@ -131,15 +405,31 @@ class ParcelBoxController:
 
     def handle_card(self, uid):
 
-        print("\n===== RFID VERIFICATION =====")
-
         if self.pickup_session:
+
             print("[System] Pickup already in progress")
+
             return False
 
-        if not rfid.verify_card(uid):
+        if self.pending_pickup_check:
 
-            database.save_event(
+            print("[System] Checking previous pickup")
+
+            return False
+
+        if self.hardware.get_sensor_state() not in (
+            "EMPTY", "OCCUPIED"
+        ):
+
+            print("[System] Sensor not ready")
+
+            return False
+
+        print("\n===== RFID VERIFICATION =====")
+
+        if not self.hardware.verify_card(uid):
+
+            self.record_event(
                 config.EVENT_ACCESS_DENIED
             )
 
@@ -147,19 +437,21 @@ class ParcelBoxController:
                 config.STATUS_ACCESS_DENIED
             )
 
-            print("[System] Unauthorized card")
+            return False
+
+        if self.camera_busy:
+
+            print("[System] Camera is capturing")
+
+            print("[System] Please scan again shortly")
 
             return False
 
-        database.save_event(
+        self.record_event(
             config.EVENT_ACCESS_GRANTED
         )
 
-        self.set_status(
-            config.STATUS_ACCESS_GRANTED
-        )
-
-        if not simulation.is_parcel_present():
+        if self.hardware.get_sensor_state() != "OCCUPIED":
 
             print("[System] No parcel available")
 
@@ -167,27 +459,38 @@ class ParcelBoxController:
 
             return False
 
-        if not door.is_door_closed():
+        if not self.hardware.is_door_closed():
 
-            self.set_status(config.STATUS_ERROR)
+            self.set_status(
+                config.STATUS_ERROR
+            )
 
-            database.save_event(
+            self.record_event(
                 config.EVENT_ERROR
             )
 
             return False
 
-        self.parcel_before_pickup = (
-            simulation.is_parcel_present()
-        )
+        self.parcel_before_pickup = True
 
-        servo.unlock()
+        self.hardware.unlock()
 
         self.pickup_session = True
+
         self.door_opened = False
+
+        self.unlock_deadline = (
+            time.monotonic()
+            + config.UNLOCK_TIMEOUT
+        )
 
         self.set_status(
             config.STATUS_DOOR_UNLOCKED
+        )
+
+        print(
+            f"[System] Open door within "
+            f"{config.UNLOCK_TIMEOUT} seconds"
         )
 
         return True
@@ -201,11 +504,13 @@ class ParcelBoxController:
         if not self.pickup_session:
             return
 
-        if not door.is_door_closed():
+        if not self.hardware.is_door_closed():
 
             if not self.door_opened:
 
                 self.door_opened = True
+
+                self.unlock_deadline = None
 
                 self.set_status(
                     config.STATUS_DOOR_OPEN
@@ -216,28 +521,110 @@ class ParcelBoxController:
             self.finish_pickup()
 
     # ==============================
-    # Pickup process
+    # Auto-lock timeout
+    # ==============================
+
+    def check_unlock_timeout(self):
+
+        if not self.pickup_session:
+            return
+
+        if self.unlock_deadline is None:
+            return
+
+        if time.monotonic() < self.unlock_deadline:
+            return
+
+        if not self.hardware.is_door_closed():
+            return
+
+        print("\n[System] Unlock timeout")
+
+        self.cancel_pickup()
+
+    def cancel_pickup(self):
+
+        if not self.pickup_session:
+            return False
+
+        if not self.hardware.is_door_closed():
+
+            print("[System] Close the door first")
+
+            return False
+
+        self.hardware.lock()
+
+        self.reset_pickup_session()
+
+        self.restore_parcel_status()
+
+        print("[System] Pickup cancelled")
+
+        self.dashboard_dirty = True
+
+        return True
+
+    def reset_pickup_session(self):
+
+        self.pickup_session = False
+
+        self.door_opened = False
+
+        self.parcel_before_pickup = False
+
+        self.unlock_deadline = None
+
+    # ==============================
+    # Finish pickup
     # ==============================
 
     def finish_pickup(self):
 
-        if not door.is_door_closed():
+        if not self.hardware.is_door_closed():
             return
 
-        print("\n===== PICKUP COMPLETED =====")
+        self.hardware.lock()
 
-        servo.lock()
-
-        parcel_present = (
-            simulation.is_parcel_present()
+        self.pending_pickup_check = (
+            self.parcel_before_pickup
         )
 
-        if (
-            self.parcel_before_pickup
-            and not parcel_present
-        ):
+        delay = (
+            0.0
+            if config.SIMULATION_MODE
+            else 1.5
+        )
 
-            database.save_event(
+        self.pickup_check_deadline = (
+            time.monotonic() + delay
+        )
+
+        self.reset_pickup_session()
+
+        self.dashboard_dirty = True
+
+    # ==============================
+    # Pickup confirmation
+    # ==============================
+
+    def confirm_pickup(self):
+
+        if not self.pending_pickup_check:
+            return
+
+        if time.monotonic() < self.pickup_check_deadline:
+            return
+
+        sensor_state = self.hardware.get_sensor_state()
+
+        self.pending_pickup_check = False
+
+        self.pickup_check_deadline = None
+
+        if sensor_state == "EMPTY":
+
+            self.record_event(
                 config.EVENT_PICKUP
             )
 
@@ -245,15 +632,31 @@ class ParcelBoxController:
                 config.STATUS_PARCEL_PICKED_UP
             )
 
-        elif parcel_present:
+            print("[System] Parcel pickup completed")
+
+        elif sensor_state == "OCCUPIED":
 
             print("[System] Parcel remains inside")
 
-        self.pickup_session = False
-        self.door_opened = False
-        self.parcel_before_pickup = False
+        else:
+
+            self.record_event(
+                config.EVENT_ERROR
+            )
+
+            self.set_status(
+                config.STATUS_ERROR
+            )
+
+            print("[System] Pickup could not be confirmed")
+
+            self.dashboard_dirty = True
+
+            return
 
         self.restore_parcel_status()
+
+        self.dashboard_dirty = True
 
     # ==============================
     # Event processing
@@ -261,17 +664,34 @@ class ParcelBoxController:
 
     def process_events(self):
 
-        if simulation.detect_delivery():
+        # Door safety has priority.
 
-            self.handle_delivery()
+        self.monitor_door()
 
-        uid = rfid.read_card()
+        self.check_unlock_timeout()
+
+        sensor_ready = self.monitor_sensor()
+
+        self.confirm_pickup()
+
+        self.process_camera_results()
+
+        if (
+            sensor_ready
+            and not self.pending_pickup_check
+            and not self.pickup_session
+            and not self.camera_busy
+        ):
+
+            if self.hardware.detect_delivery():
+
+                self.handle_delivery()
+
+        uid = self.hardware.read_card()
 
         if uid is not None:
 
             self.handle_card(uid)
-
-        self.monitor_door()
 
     # ==============================
     # System information
@@ -279,17 +699,33 @@ class ParcelBoxController:
 
     def get_system_state(self):
 
+        sensor_state = self.hardware.get_sensor_state()
+
+        if sensor_state in ("EMPTY", "OCCUPIED"):
+
+            self.last_confirmed_presence = (
+                sensor_state == "OCCUPIED"
+            )
+
         return {
-            "status": self.status,
+
+            "status":
+                self.status,
+
+            "sensor_state":
+                sensor_state,
+
+            "parcel_state_confirmed":
+                sensor_state in ("EMPTY", "OCCUPIED"),
 
             "parcel_present":
-                simulation.is_parcel_present(),
+                self.last_confirmed_presence is True,
 
             "locked":
-                servo.is_locked(),
+                self.hardware.is_locked(),
 
             "door_closed":
-                door.is_door_closed(),
+                self.hardware.is_door_closed(),
 
             "delivery_time":
                 self.delivery_time,
@@ -298,7 +734,13 @@ class ParcelBoxController:
                 self.latest_photo,
 
             "pickup_session":
-                self.pickup_session
+                self.pickup_session,
+
+            "pending_pickup_check":
+                self.pending_pickup_check,
+
+            "camera_busy":
+                self.camera_busy
         }
 
     def show_system_state(self):
@@ -308,6 +750,7 @@ class ParcelBoxController:
         for key, value in (
             self.get_system_state().items()
         ):
+
             print(f"{key}: {value}")
 
     def show_history(self):
@@ -317,28 +760,208 @@ class ParcelBoxController:
         history = database.get_history()
 
         if not history:
+
             print("No events")
+
             return
 
         for event in history:
+
             print(event)
 
     # ==============================
-    # System cleanup
+    # Dashboard update
+    # ==============================
+
+    def update_dashboard(self, force=False):
+
+        state = self.get_system_state()
+
+        now = time.monotonic()
+
+        changed = (
+            state != self.last_dashboard_state
+            or self.dashboard_dirty
+        )
+
+        periodic_update = (
+            now - self.last_dashboard_update >= 5
+        )
+
+        if not (
+            force or changed or periodic_update
+        ):
+
+            return
+
+        if (
+            not force
+            and now - self.last_dashboard_update < 0.5
+        ):
+
+            return
+
+        success = self.dashboard_worker.submit(state)
+
+        if success:
+
+            self.last_dashboard_update = now
+
+            self.last_dashboard_state = state
+
+            self.dashboard_dirty = False
+
+    # ==============================
+    # Simulation commands
+    # ==============================
+
+    def handle_command(self, choice):
+
+        if choice == "1":
+
+            if (
+                not self.pickup_session
+                and not self.pending_pickup_check
+                and not self.camera_busy
+            ):
+
+                self.hardware.simulate_delivery()
+
+            else:
+
+                print("[System] System busy")
+
+        elif choice == "2":
+
+            self.hardware.simulate_card("123456789")
+
+        elif choice == "3":
+
+            self.hardware.simulate_card("000000000")
+
+        elif choice == "4":
+
+            if (
+                self.pickup_session
+                and not self.hardware.is_locked()
+            ):
+
+                self.hardware.simulate_door_open()
+
+            else:
+
+                print("[System] Door is locked")
+
+        elif choice == "5":
+
+            if (
+                self.pickup_session
+                and not self.hardware.is_door_closed()
+                and not self.hardware.is_locked()
+            ):
+
+                self.hardware.simulate_pickup()
+
+            else:
+
+                print("[System] Open the door first")
+
+        elif choice == "6":
+
+            self.hardware.simulate_door_close()
+
+        elif choice == "7":
+
+            self.show_system_state()
+
+        elif choice == "8":
+
+            self.show_history()
+
+        elif choice == "9":
+
+            self.cancel_pickup()
+
+        elif choice == "h":
+
+            show_menu()
+
+        elif choice == "0":
+
+            self.running = False
+
+        else:
+
+            print("Invalid option")
+
+    # ==============================
+    # Cleanup
     # ==============================
 
     def cleanup(self):
 
         self.running = False
 
-        if door.is_door_closed():
-            servo.lock()
+        # Secure the door first.
 
-        display.cleanup()
-        servo.cleanup()
-        door.cleanup()
-        rfid.cleanup()
-        simulation.cleanup()
+        try:
+
+            if self.hardware.initialized:
+
+                if self.hardware.is_door_closed():
+
+                    self.hardware.lock()
+
+                else:
+
+                    print("[Warning] Door remains open")
+
+        except Exception as error:
+
+            print(f"[System] Shutdown error: {error}")
+
+        # Stop camera before releasing hardware.
+
+        camera_stopped = True
+
+        try:
+
+            if not config.SIMULATION_MODE:
+
+                camera_stopped = self.camera_worker.stop()
+
+                self.process_camera_results()
+
+                if self.camera_busy:
+
+                    self.record_event(
+                        config.EVENT_ERROR
+                    )
+
+                    self.camera_busy = False
+
+                    self.pending_camera_event_id = None
+
+        except Exception as error:
+
+            camera_stopped = False
+
+            print(f"[Camera] Shutdown error: {error}")
+
+        finally:
+
+            self.dashboard_worker.stop()
+
+            if camera_stopped:
+
+                self.hardware.cleanup()
+
+            else:
+
+                print(
+                    "[Warning] Camera shutdown incomplete; "
+                    "hardware cleanup skipped"
+                )
 
         print("[System] Shutdown completed")
 
@@ -364,115 +987,107 @@ def show_menu():
 7. Show System State
 8. Show Event History
 9. Cancel Pickup
+h. Show Menu
 0. Exit
 
 ================================
 """)
 
 
-def main():
+# ==================================
+# Input thread
+# ==================================
 
-    controller = ParcelBoxController()
+def input_worker(command_queue):
 
-    controller.initialize()
+    while True:
 
-    try:
-
-        while controller.running:
-
-            show_menu()
+        try:
 
             choice = input(
                 "Select an option: "
             ).strip()
 
-            if choice == "1":
+            command_queue.put(choice)
 
-                simulation.simulate_delivery()
+            if choice == "0":
+                return
 
-            elif choice == "2":
+        except EOFError:
 
-                rfid.simulate_card("123456789")
+            command_queue.put("0")
 
-            elif choice == "3":
+            return
 
-                rfid.simulate_card("000000000")
 
-            elif choice == "4":
+# ==================================
+# Main event loop
+# ==================================
 
-                if (
-                    controller.pickup_session
-                    and not servo.is_locked()
-                ):
-                    door.simulate_door_open()
+def main():
 
-                else:
-                    print("[System] Door is locked")
+    controller = ParcelBoxController()
 
-            elif choice == "5":
+    command_queue = queue.Queue()
 
-                if (
-                    controller.pickup_session
-                    and not door.is_door_closed()
-                    and not servo.is_locked()
-                ):
-                    simulation.simulate_pickup()
+    try:
 
-                else:
-                    print(
-                        "[System] Open the door first"
-                    )
+        controller.initialize()
 
-            elif choice == "6":
+        if config.SIMULATION_MODE:
 
-                door.simulate_door_close()
+            show_menu()
 
-            elif choice == "7":
+            thread = threading.Thread(
+                target=input_worker,
+                args=(command_queue,),
+                daemon=True
+            )
 
-                controller.show_system_state()
+            thread.start()
 
-            elif choice == "8":
+        else:
 
-                controller.show_history()
+            print("==============================")
+            print(" SMART PARCEL BOX")
+            print(" Raspberry Pi Hardware Mode")
+            print("==============================")
+            print("[System] Monitoring hardware...")
 
-            elif choice == "9":
-
-                if (
-                    controller.pickup_session
-                    and door.is_door_closed()
-                ):
-                    servo.lock()
-
-                    controller.pickup_session = False
-                    controller.door_opened = False
-                    controller.parcel_before_pickup = False
-
-                    controller.restore_parcel_status()
-
-                    print("[System] Pickup cancelled")
-
-                else:
-                    print(
-                        "[System] Cannot cancel pickup"
-                    )
-
-            elif choice == "0":
-
-                break
-
-            else:
-
-                print("Invalid option")
+        while controller.running:
 
             controller.process_events()
 
-            dashboard.update_dashboard(
-                controller.get_system_state()
-            )
+            if config.SIMULATION_MODE:
+
+                try:
+
+                    choice = command_queue.get_nowait()
+
+                    controller.handle_command(choice)
+
+                except queue.Empty:
+
+                    pass
+
+            if not controller.running:
+                break
+
+            controller.process_events()
+
+            controller.update_dashboard()
+
+            time.sleep(config.POLL_INTERVAL)
 
     except KeyboardInterrupt:
 
         print("\n[System] Interrupted")
+
+    except Exception as error:
+
+        print(f"[System] Critical error: {error}")
+
+        raise
 
     finally:
 
@@ -480,4 +1095,5 @@ def main():
 
 
 if __name__ == "__main__":
+
     main()

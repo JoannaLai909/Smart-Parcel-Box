@@ -119,3 +119,36 @@ def get_latest_delivery():
         )).fetchone()
 
     return dict(row) if row else None
+
+
+def update_event_photo(event_id, photo_path):
+    """Update the photo path of a delivery event."""
+
+    if photo_path is not None:
+        photo_path = str(photo_path)
+
+    with closing(sqlite3.connect(config.DB_PATH)) as conn:
+
+        with conn:
+
+            cursor = conn.execute("""
+                UPDATE events
+                SET photo_path = ?
+                WHERE id = ?
+                AND event_type = ?
+            """, (
+                photo_path,
+                event_id,
+                config.EVENT_DELIVERY
+            ))
+
+            updated = cursor.rowcount == 1
+
+    if updated:
+
+        print(
+            f"[Database] Photo updated: Event {event_id}"
+        )
+
+    return updated
+
