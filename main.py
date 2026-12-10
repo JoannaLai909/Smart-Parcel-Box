@@ -65,6 +65,7 @@ class ParcelBoxController:
         self.camera_busy = False
         self.pending_camera_event_id = None
 
+        self.delivery_session = False
         self.pickup_session = False
         self.door_opened = False
         self.unexpected_door_open = False
@@ -100,6 +101,9 @@ class ParcelBoxController:
             self.running = True
 
             self.restore_parcel_status()
+
+            if self.rfid_mode:
+                self.hardware.show_status(self.status)
 
             self.dashboard_worker.start()
 
@@ -416,6 +420,96 @@ class ParcelBoxController:
     # RFID verification
     # ==============================
 
+    def handle_rfid_access(self, uid):
+
+        if (
+            self.delivery_session
+            or self.pickup_session
+            or self.pending_pickup_check
+        ):
+            print("[System] Another operation is active")
+            return False
+
+        role = self.hardware.get_card_role(uid)
+
+        if role not in ("DELIVERY", "PICKUP"):
+
+            self.record_event(
+                config.EVENT_ACCESS_DENIED
+            )
+
+            self.set_status(
+                config.STATUS_ACCESS_DENIED
+            )
+
+            return False
+
+        if self.camera_busy:
+            print("[System] Camera busy, scan again shortly")
+            return False
+
+        if (
+            self.unexpected_door_open
+            or not self.hardware.is_door_closed()
+            or self.hardware.is_locked() is not True
+        ):
+            print("[System] Door is not secured")
+            return False
+
+        occupied = self.hardware.is_parcel_present()
+
+        if role == "DELIVERY" and occupied:
+
+            self.record_event(
+                config.EVENT_ACCESS_DENIED
+            )
+
+            self.set_status(
+                config.STATUS_BOX_OCCUPIED
+            )
+
+            print("[System] Box already occupied")
+            return False
+
+        if role == "PICKUP" and not occupied:
+
+            self.record_event(
+                config.EVENT_ACCESS_DENIED
+            )
+
+            self.set_status(
+                config.STATUS_NO_PARCEL
+            )
+
+            print("[System] No parcel available")
+            return False
+
+        self.record_event(
+            config.EVENT_ACCESS_GRANTED
+        )
+
+        self.hardware.unlock()
+
+        self.delivery_session = role == "DELIVERY"
+        self.pickup_session = role == "PICKUP"
+
+        self.parcel_before_pickup = occupied
+        self.door_opened = False
+
+        self.unlock_deadline = (
+            time.monotonic() + config.UNLOCK_TIMEOUT
+        )
+
+        self.set_status(
+            config.STATUS_DOOR_UNLOCKED
+        )
+
+        print(f"[RFID] {role} card accepted")
+        print("[System] Open door within 15 seconds")
+
+        return True
+
+
     def handle_card(self, uid):
 
         if self.unexpected_door_open:
@@ -424,40 +518,7 @@ class ParcelBoxController:
 
         if self.rfid_mode:
 
-            role = self.hardware.get_card_role(uid)
-
-            if role == "DELIVERY":
-
-                if (
-                    self.pickup_session
-                    or self.pending_pickup_check
-                    or self.camera_busy
-                ):
-                    print("[System] System busy")
-                    return False
-
-                if not self.hardware.is_door_closed():
-                    print("[System] Close the door first")
-                    return False
-
-                if self.hardware.is_locked() is not True:
-                    print("[System] Door is not secured")
-                    return False
-
-                if self.hardware.is_parcel_present():
-                    print("[System] Box already occupied")
-                    self.restore_parcel_status()
-                    return False
-
-                print("[RFID] Delivery card accepted")
-
-                self.record_event(
-                    config.EVENT_ACCESS_GRANTED
-                )
-
-                self.handle_delivery()
-
-                return True
+            return self.handle_rfid_access(uid)
 
 
         if self.pickup_session:
@@ -572,7 +633,7 @@ class ParcelBoxController:
         # Unexpected door opening
         # outside an authorized pickup session.
 
-        if not self.pickup_session:
+        if not (self.pickup_session or self.delivery_session):
 
             if not door_closed:
 
@@ -621,12 +682,17 @@ class ParcelBoxController:
                 self.unlock_deadline = None
 
                 self.set_status(
-                    config.STATUS_DOOR_OPEN
+                    config.STATUS_DELIVERY_OPEN
+                    if self.delivery_session
+                    else config.STATUS_DOOR_OPEN
                 )
 
         elif self.door_opened:
 
-            self.finish_pickup()
+            if self.delivery_session:
+                self.finish_delivery()
+            else:
+                self.finish_pickup()
 
     # ==============================
     # Auto-lock timeout
@@ -634,7 +700,7 @@ class ParcelBoxController:
 
     def check_unlock_timeout(self):
 
-        if not self.pickup_session:
+        if not (self.pickup_session or self.delivery_session):
             return
 
         if self.unlock_deadline is None:
@@ -652,7 +718,7 @@ class ParcelBoxController:
 
     def cancel_pickup(self):
 
-        if not self.pickup_session:
+        if not (self.pickup_session or self.delivery_session):
             return False
 
         if not self.hardware.is_door_closed():
@@ -667,7 +733,7 @@ class ParcelBoxController:
 
         self.restore_parcel_status()
 
-        print("[System] Pickup cancelled")
+        print("[System] Operation cancelled")
 
         self.dashboard_dirty = True
 
@@ -675,6 +741,7 @@ class ParcelBoxController:
 
     def reset_pickup_session(self):
 
+        self.delivery_session = False
         self.pickup_session = False
 
         self.door_opened = False
@@ -686,6 +753,26 @@ class ParcelBoxController:
     # ==============================
     # Finish pickup
     # ==============================
+
+    def finish_delivery(self):
+
+        if (
+            not self.delivery_session
+            or not self.door_opened
+            or not self.hardware.is_door_closed()
+        ):
+            return
+
+        self.hardware.lock()
+
+        self.reset_pickup_session()
+
+        self.handle_delivery()
+
+        print("[System] Delivery completed")
+
+        self.dashboard_dirty = True
+
 
     def finish_pickup(self):
 
@@ -826,6 +913,7 @@ class ParcelBoxController:
             sensor_ready
             and not self.pending_pickup_check
             and not self.pickup_session
+            and not self.delivery_session
             and not self.camera_busy
         ):
 
@@ -914,6 +1002,9 @@ class ParcelBoxController:
 
             "photo_path":
                 self.latest_photo,
+
+            "delivery_session":
+                self.delivery_session,
 
             "pickup_session":
                 self.pickup_session,
@@ -1006,6 +1097,7 @@ class ParcelBoxController:
 
             if (
                 not self.pickup_session
+                and not self.delivery_session
                 and not self.pending_pickup_check
                 and not self.camera_busy
             ):
@@ -1045,7 +1137,7 @@ class ParcelBoxController:
         elif choice == "4":
 
             if (
-                self.pickup_session
+                (self.pickup_session or self.delivery_session)
                 and not self.hardware.is_locked()
             ):
 
@@ -1058,16 +1150,22 @@ class ParcelBoxController:
         elif choice == "5":
 
             if (
-                self.pickup_session
+                (self.pickup_session or self.delivery_session)
                 and not self.hardware.is_door_closed()
                 and not self.hardware.is_locked()
             ):
 
                 if self.rfid_mode:
 
+                    action = (
+                        "Parcel placement"
+                        if self.delivery_session
+                        else "Parcel removal"
+                    )
+
                     print(
-                        "[Simulation] Parcel removal assumed. "
-                        "Close the door to complete pickup."
+                        f"[Simulation] {action} assumed. "
+                        "Close the door to complete operation."
                     )
 
                 else:
@@ -1209,12 +1307,12 @@ def show_menu():
        RFID Simulation Mode
 ================================
 
-1. Deliver Parcel / Scan Delivery Card
+1. Scan Delivery RFID Card
 2. Scan Pickup RFID Card
 3. Scan Unauthorized RFID Card
 4. Open Door
-5. Remove Parcel (Simulated)
-6. Close Door / Complete Pickup
+5. Place / Remove Parcel (Simulated)
+6. Close Door / Complete Operation
 7. Show System State
 8. Show Event History
 9. Cancel Pickup

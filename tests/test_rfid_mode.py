@@ -57,6 +57,14 @@ class TestRFIDMode(unittest.TestCase):
 
         self.scan(config.DELIVERY_UID)
 
+        if self.controller.delivery_session:
+
+            self.controller.hardware.simulate_door_open()
+            self.controller.process_events()
+
+            self.controller.hardware.simulate_door_close()
+            self.controller.process_events()
+
     def pickup_events(self):
 
         return [
@@ -79,6 +87,115 @@ class TestRFIDMode(unittest.TestCase):
 
         self.assertTrue(
             self.controller.hardware.is_locked()
+        )
+
+    def test_delivery_card_unlocks(self):
+
+        self.scan(config.DELIVERY_UID)
+
+        self.assertTrue(
+            self.controller.delivery_session
+        )
+
+        self.assertFalse(
+            self.controller.hardware.is_locked()
+        )
+
+        self.assertEqual(
+            len(self.delivery_events()), 0
+        )
+
+        self.assertEqual(
+            database.get_parcel_state(), "EMPTY"
+        )
+
+    def test_delivery_timeout(self):
+
+        self.scan(config.DELIVERY_UID)
+
+        self.assertFalse(
+            self.controller.hardware.is_locked()
+        )
+
+        self.controller.unlock_deadline = (
+            time.monotonic() - 1
+        )
+
+        self.controller.process_events()
+
+        self.assertTrue(
+            self.controller.hardware.is_locked()
+        )
+
+        self.assertFalse(
+            self.controller.delivery_session
+        )
+
+        self.assertEqual(
+            len(self.delivery_events()), 0
+        )
+
+    def test_delivery_requires_door_cycle(self):
+
+        self.scan(config.DELIVERY_UID)
+
+        self.controller.process_events()
+
+        self.assertEqual(
+            len(self.delivery_events()), 0
+        )
+
+        self.controller.hardware.simulate_door_open()
+        self.controller.process_events()
+
+        self.assertEqual(
+            self.controller.status,
+            config.STATUS_DELIVERY_OPEN
+        )
+
+        self.assertEqual(
+            len(self.delivery_events()), 0
+        )
+
+        self.controller.hardware.simulate_door_close()
+        self.controller.process_events()
+
+        self.assertEqual(
+            len(self.delivery_events()), 1
+        )
+
+        self.assertTrue(
+            self.controller.hardware.is_locked()
+        )
+
+    def test_occupancy_led(self):
+
+        from modules import display
+
+        self.assertEqual(
+            display.get_led_status(), "GREEN"
+        )
+
+        self.deliver()
+
+        self.assertEqual(
+            display.get_led_status(), "RED"
+        )
+
+        self.scan(config.PICKUP_UID)
+
+        self.assertEqual(
+            display.get_led_status(), "RED"
+        )
+
+        self.controller.hardware.simulate_door_open()
+        self.controller.process_events()
+
+        self.controller.hardware.simulate_door_close()
+        self.controller.process_events()
+
+        self.assertEqual(
+            display.get_led_status(), "GREEN"
         )
 
     def test_delivery_card(self):

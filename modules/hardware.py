@@ -332,7 +332,16 @@ class Hardware:
 
     def show_status(self, status):
 
-        self.display.show_status(status)
+        if self.parcel_detection_mode == "RFID":
+
+            self.display.show_status(
+                status,
+                parcel_present=self.is_parcel_present()
+            )
+
+        else:
+
+            self.display.show_status(status)
 
     # ==============================
     # Simulation commands
