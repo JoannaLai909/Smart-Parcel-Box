@@ -6,6 +6,8 @@ Owner: Joanna
 Supports:
 - Simulation mode
 - Raspberry Pi hardware mode
+- Ultrasonic parcel detection mode
+- RFID parcel detection mode
 - Unified hardware interfaces
 - Safe initialization
 - Safe door locking
@@ -13,6 +15,7 @@ Supports:
 """
 
 import config
+from modules import database
 
 
 class Hardware:
@@ -20,6 +23,10 @@ class Hardware:
     def __init__(self):
 
         self.simulation_mode = config.SIMULATION_MODE
+
+        self.parcel_detection_mode = getattr(
+            config, "PARCEL_DETECTION_MODE", "ULTRASONIC"
+        )
 
         self.sensor = None
         self.camera = None
@@ -63,6 +70,13 @@ class Hardware:
 
         try:
 
+            if self.parcel_detection_mode not in (
+                "ULTRASONIC", "RFID"
+            ):
+                raise ValueError(
+                    "Invalid parcel detection mode."
+                )
+
             from modules import rfid
             from modules import servo
             from modules import door
@@ -90,29 +104,39 @@ class Hardware:
 
             else:
 
-                from modules import sensor
                 from modules import camera
 
-                self.sensor = sensor
                 self.camera = camera
 
-                # Compatible with Anna's current API.
+                if self.parcel_detection_mode == "ULTRASONIC":
 
-                sensor_cleanup = getattr(
-                    sensor,
-                    "cleanup",
-                    getattr(sensor, "close_sensor", None)
-                )
+                    from modules import sensor
 
-                if sensor_cleanup:
+                    self.sensor = sensor
 
-                    self._cleanup_functions.append(
-                        sensor_cleanup
+                    sensor_cleanup = getattr(
+                        sensor,
+                        "cleanup",
+                        getattr(sensor, "close_sensor", None)
                     )
 
-                if hasattr(sensor, "initialize"):
+                    if sensor_cleanup:
 
-                    sensor.initialize()
+                        self._cleanup_functions.append(
+                            sensor_cleanup
+                        )
+
+                    if hasattr(sensor, "initialize"):
+
+                        sensor.initialize()
+
+                else:
+
+                    self.sensor = None
+
+                    print(
+                        "[Hardware] Ultrasonic sensor disabled"
+                    )
 
                 if hasattr(camera, "cleanup"):
 
@@ -125,6 +149,11 @@ class Hardware:
                     camera.initialize()
 
                 print("[Hardware] Raspberry Pi mode")
+
+            print(
+                f"[Hardware] Parcel detection mode: "
+                f"{self.parcel_detection_mode}"
+            )
 
             # Initialize door sensor before servo.
 
@@ -182,13 +211,25 @@ class Hardware:
 
     def detect_delivery(self):
 
+        if self.parcel_detection_mode == "RFID":
+
+            return False
+
         return self.sensor.detect_delivery()
 
     def is_parcel_present(self):
 
+        if self.parcel_detection_mode == "RFID":
+
+            return database.get_parcel_state() == "OCCUPIED"
+
         return self.sensor.is_parcel_present()
 
     def get_sensor_state(self):
+
+        if self.parcel_detection_mode == "RFID":
+
+            return database.get_parcel_state()
 
         if hasattr(
             self.sensor,
@@ -222,6 +263,10 @@ class Hardware:
     def verify_card(self, uid):
 
         return self.rfid.verify_card(uid)
+
+    def get_card_role(self, uid):
+
+        return self.rfid.get_card_role(uid)
 
     # ==============================
     # Servo
@@ -305,11 +350,27 @@ class Hardware:
 
         self.require_simulation()
 
+        if self.parcel_detection_mode == "RFID":
+
+            print(
+                "[Simulation] Delivery requires delivery RFID card."
+            )
+
+            return False
+
         return self.sensor.simulate_delivery()
 
     def simulate_pickup(self):
 
         self.require_simulation()
+
+        if self.parcel_detection_mode == "RFID":
+
+            print(
+                "[Simulation] Pickup requires RFID and door operation."
+            )
+
+            return False
 
         return self.sensor.simulate_pickup()
 

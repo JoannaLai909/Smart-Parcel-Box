@@ -1,22 +1,23 @@
-
 """
 Servo Module
 功能：控制取件門上鎖與解鎖
-支援模擬模式及 MG996R 實體硬體模式
+採用定時正反轉控制，支援模擬及硬體模式
 """
 
 from time import sleep
 import config
 
 
-# Servo configuration
 LOCK_ANGLE = 0
 UNLOCK_ANGLE = 90
 
 MIN_PULSE_WIDTH = 0.001
 MAX_PULSE_WIDTH = 0.002
 FRAME_WIDTH = 0.02
-MOVE_DELAY = 0.8
+
+MOVE_DELAY = 0.5
+LOCK_SPEED = -1
+UNLOCK_SPEED = 1
 
 _initialized = False
 _locked = None
@@ -25,20 +26,18 @@ _servo = None
 
 
 def initialize():
-    """初始化 Servo，預設為上鎖狀態。"""
     global _initialized, _servo
+    global _locked, _current_angle
 
     if _initialized:
         return
 
     if not config.SIMULATION_MODE:
-        from gpiozero import AngularServo
+        from gpiozero import Servo
 
-        _servo = AngularServo(
+        _servo = Servo(
             config.SERVO_PIN,
-            initial_angle=None,
-            min_angle=0,
-            max_angle=180,
+            initial_value=None,
             min_pulse_width=MIN_PULSE_WIDTH,
             max_pulse_width=MAX_PULSE_WIDTH,
             frame_width=FRAME_WIDTH
@@ -46,11 +45,9 @@ def initialize():
 
     _initialized = True
 
-    try:
-        lock()
-    except Exception:
-        cleanup()
-        raise
+    # Assume the door is manually locked at startup.
+    _locked = True
+    _current_angle = LOCK_ANGLE
 
     mode = (
         "Simulation"
@@ -62,7 +59,6 @@ def initialize():
 
 
 def _move_to(angle):
-    """控制 Servo 移動至指定位置。"""
     global _current_angle
 
     if not _initialized:
@@ -76,32 +72,42 @@ def _move_to(angle):
                 "Servo hardware is unavailable."
             )
 
-        _servo.angle = angle
-        sleep(MOVE_DELAY)
+        speed = (
+            LOCK_SPEED
+            if angle == LOCK_ANGLE
+            else UNLOCK_SPEED
+        )
+
+        try:
+            _servo.value = speed
+            sleep(MOVE_DELAY)
+
+        finally:
+            _servo.detach()
 
     _current_angle = angle
 
 
 def lock():
-    """控制取件門上鎖。"""
     global _locked
 
     if not _initialized:
         raise RuntimeError(
             "Servo is not initialized."
         )
+
+    if _locked is True:
+        print("[Servo] Already locked")
+        return
 
     _locked = None
     _move_to(LOCK_ANGLE)
     _locked = True
 
-    print(
-        f"[Servo] Locked, angle={_current_angle}"
-    )
+    print("[Servo] Lock command completed")
 
 
 def unlock():
-    """控制取件門解鎖。"""
     global _locked
 
     if not _initialized:
@@ -109,18 +115,18 @@ def unlock():
             "Servo is not initialized."
         )
 
+    if _locked is False:
+        print("[Servo] Already unlocked")
+        return
+
     _locked = None
     _move_to(UNLOCK_ANGLE)
     _locked = False
 
-    print(
-        f"[Servo] Unlocked, angle={_current_angle}"
-    )
+    print("[Servo] Unlock command completed")
 
 
 def is_locked():
-    """取得最近一次成功下達的門鎖控制狀態。"""
-
     if not _initialized:
         raise RuntimeError(
             "Servo is not initialized."
@@ -130,13 +136,16 @@ def is_locked():
 
 
 def cleanup():
-    """釋放 Servo 模組資源。"""
     global _initialized, _locked
     global _current_angle, _servo
 
     try:
         if _servo is not None:
-            _servo.close()
+            try:
+                _servo.detach()
+            finally:
+                _servo.close()
+
     finally:
         _servo = None
         _initialized = False

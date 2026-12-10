@@ -152,3 +152,28 @@ def update_event_photo(event_id, photo_path):
 
     return updated
 
+
+def get_parcel_state():
+    """Restore parcel state from the latest parcel event."""
+
+    with closing(sqlite3.connect(config.DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+
+        row = conn.execute("""
+            SELECT event_type
+            FROM events
+            WHERE event_type IN (?, ?)
+            ORDER BY id DESC
+            LIMIT 1
+        """, (
+            config.EVENT_DELIVERY,
+            config.EVENT_PICKUP
+        )).fetchone()
+
+    if row is None:
+        return "EMPTY"
+
+    if row["event_type"] == config.EVENT_DELIVERY:
+        return "OCCUPIED"
+
+    return "EMPTY"

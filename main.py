@@ -35,6 +35,18 @@ class ParcelBoxController:
 
         self.hardware = Hardware()
 
+        self.rfid_mode = (
+            getattr(
+                config,
+                "PARCEL_DETECTION_MODE",
+                "ULTRASONIC"
+            ) == "RFID"
+        )
+
+        self.last_card_uid = None
+        self.last_card_seen = 0.0
+        self.card_release_interval = 1.0
+
         self.dashboard_worker = (
             dashboard.DashboardWorker()
         )
@@ -406,6 +418,48 @@ class ParcelBoxController:
 
     def handle_card(self, uid):
 
+        if self.unexpected_door_open:
+            print("[System] Close the door first")
+            return False
+
+        if self.rfid_mode:
+
+            role = self.hardware.get_card_role(uid)
+
+            if role == "DELIVERY":
+
+                if (
+                    self.pickup_session
+                    or self.pending_pickup_check
+                    or self.camera_busy
+                ):
+                    print("[System] System busy")
+                    return False
+
+                if not self.hardware.is_door_closed():
+                    print("[System] Close the door first")
+                    return False
+
+                if self.hardware.is_locked() is not True:
+                    print("[System] Door is not secured")
+                    return False
+
+                if self.hardware.is_parcel_present():
+                    print("[System] Box already occupied")
+                    self.restore_parcel_status()
+                    return False
+
+                print("[RFID] Delivery card accepted")
+
+                self.record_event(
+                    config.EVENT_ACCESS_GRANTED
+                )
+
+                self.handle_delivery()
+
+                return True
+
+
         if self.pickup_session:
 
             print("[System] Pickup already in progress")
@@ -428,7 +482,18 @@ class ParcelBoxController:
 
         print("\n===== RFID VERIFICATION =====")
 
-        if not self.hardware.verify_card(uid):
+        if self.rfid_mode:
+
+            authorized = (
+                self.hardware.get_card_role(uid)
+                == "PICKUP"
+            )
+
+        else:
+
+            authorized = self.hardware.verify_card(uid)
+
+        if not authorized:
 
             self.record_event(
                 config.EVENT_ACCESS_DENIED
@@ -629,6 +694,33 @@ class ParcelBoxController:
 
         self.hardware.lock()
 
+        if self.rfid_mode:
+
+            if self.parcel_before_pickup:
+
+                self.record_event(
+                    config.EVENT_PICKUP
+                )
+
+                self.set_status(
+                    config.STATUS_PARCEL_PICKED_UP
+                )
+
+                print(
+                    "[System] Pickup completed "
+                    "(authorized door cycle)"
+                )
+
+            self.pending_pickup_check = False
+            self.pickup_check_deadline = None
+
+            self.reset_pickup_session()
+            self.restore_parcel_status()
+
+            self.dashboard_dirty = True
+
+            return
+
         self.pending_pickup_check = (
             self.parcel_before_pickup
         )
@@ -743,9 +835,38 @@ class ParcelBoxController:
 
         uid = self.hardware.read_card()
 
-        if uid is not None:
+        if not self.rfid_mode or config.SIMULATION_MODE:
 
-            self.handle_card(uid)
+            if uid is not None:
+                self.handle_card(uid)
+
+        else:
+
+            now = time.monotonic()
+
+            if uid is None:
+
+                if (
+                    now - self.last_card_seen
+                    >= self.card_release_interval
+                ):
+                    self.last_card_uid = None
+
+            else:
+
+                uid = str(uid).strip().upper()
+
+                new_scan = (
+                    uid != self.last_card_uid
+                    or now - self.last_card_seen
+                    >= self.card_release_interval
+                )
+
+                self.last_card_seen = now
+                self.last_card_uid = uid
+
+                if new_scan:
+                    self.handle_card(uid)
 
     # ==============================
     # System information
@@ -766,11 +887,18 @@ class ParcelBoxController:
             "status":
                 self.status,
 
+            "parcel_detection_mode":
+                "RFID" if self.rfid_mode else "ULTRASONIC",
+
+            "parcel_state_source":
+                "RFID_RECORD" if self.rfid_mode else "SENSOR",
+
             "sensor_state":
                 sensor_state,
 
             "parcel_state_confirmed":
-                sensor_state in ("EMPTY", "OCCUPIED"),
+                not self.rfid_mode
+                and sensor_state in ("EMPTY", "OCCUPIED"),
 
             "parcel_present":
                 self.last_confirmed_presence is True,
@@ -882,7 +1010,15 @@ class ParcelBoxController:
                 and not self.camera_busy
             ):
 
-                self.hardware.simulate_delivery()
+                if self.rfid_mode:
+
+                    self.hardware.simulate_card(
+                        config.DELIVERY_UID
+                    )
+
+                else:
+
+                    self.hardware.simulate_delivery()
 
             else:
 
@@ -890,7 +1026,17 @@ class ParcelBoxController:
 
         elif choice == "2":
 
-            self.hardware.simulate_card("123456789")
+            if self.rfid_mode:
+
+                self.hardware.simulate_card(
+                    config.PICKUP_UID
+                )
+
+            else:
+
+                self.hardware.simulate_card(
+                    "123456789"
+                )
 
         elif choice == "3":
 
@@ -917,7 +1063,16 @@ class ParcelBoxController:
                 and not self.hardware.is_locked()
             ):
 
-                self.hardware.simulate_pickup()
+                if self.rfid_mode:
+
+                    print(
+                        "[Simulation] Parcel removal assumed. "
+                        "Close the door to complete pickup."
+                    )
+
+                else:
+
+                    self.hardware.simulate_pickup()
 
             else:
 
@@ -1043,6 +1198,32 @@ class ParcelBoxController:
 # ==================================
 
 def show_menu():
+
+    if getattr(
+        config, "PARCEL_DETECTION_MODE", "ULTRASONIC"
+    ) == "RFID":
+
+        print("""
+================================
+       SMART PARCEL BOX
+       RFID Simulation Mode
+================================
+
+1. Deliver Parcel / Scan Delivery Card
+2. Scan Pickup RFID Card
+3. Scan Unauthorized RFID Card
+4. Open Door
+5. Remove Parcel (Simulated)
+6. Close Door / Complete Pickup
+7. Show System State
+8. Show Event History
+9. Cancel Pickup
+h. Show Menu
+0. Exit
+
+================================
+""")
+        return
 
     print("""
 ================================
