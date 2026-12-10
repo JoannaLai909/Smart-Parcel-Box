@@ -16,8 +16,8 @@ MAX_PULSE_WIDTH = 0.002
 FRAME_WIDTH = 0.02
 
 MOVE_DELAY = 0.5
-LOCK_SPEED = -1
-UNLOCK_SPEED = 1
+LOCK_SPEED = 1
+UNLOCK_SPEED =-1
 
 _initialized = False
 _locked = None
