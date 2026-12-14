@@ -1,5 +1,13 @@
 [
     {
+        "id": "6cd5acaea4408848",
+        "type": "tab",
+        "label": "Flow 4",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
         "id": "865f975672059317",
         "type": "tab",
         "label": "Flow 1",
@@ -10,7 +18,7 @@
     {
         "id": "f4fcc5a870a977de",
         "type": "ui-base",
-        "name": "My Dashboard",
+        "name": "Smart Parcel Box",
         "path": "/dashboard",
         "appIcon": "",
         "includeClientData": true,
@@ -28,87 +36,15 @@
         "allowInstall": false
     },
     {
-        "id": "cb4ac1e7cf77317c",
-        "type": "ui-theme",
-        "name": "Default Theme",
-        "colors": {
-            "surface": "#fcfcfd",
-            "primary": "#0d74ce",
-            "bgPage": "#f9f9fb",
-            "groupBg": "#ffffff",
-            "groupOutline": "#d9d9e0"
-        },
-        "sizes": {
-            "density": "default",
-            "pagePadding": "12px",
-            "groupGap": "12px",
-            "groupBorderRadius": "4px",
-            "widgetGap": "12px"
-        }
-    },
-    {
-        "id": "d3fa196549837880",
-        "type": "ui-page",
-        "name": "Page 1",
-        "ui": "f4fcc5a870a977de",
-        "path": "/page1",
-        "icon": "home",
-        "layout": "grid",
-        "theme": "cb4ac1e7cf77317c",
-        "breakpoints": [
-            {
-                "name": "Default",
-                "px": 0,
-                "cols": 3
-            },
-            {
-                "name": "Tablet",
-                "px": 576,
-                "cols": 6
-            },
-            {
-                "name": "Small Desktop",
-                "px": 768,
-                "cols": 9
-            },
-            {
-                "name": "Desktop",
-                "px": 1024,
-                "cols": 12
-            }
-        ],
-        "tabs": [],
-        "order": 2,
-        "className": "",
-        "visible": "true",
-        "disabled": "false"
-    },
-    {
-        "id": "9707cfcf3e674922",
-        "type": "ui-group",
-        "name": "Group 1",
-        "page": "d3fa196549837880",
-        "width": 6,
-        "height": 1,
-        "order": 1,
-        "showTitle": true,
-        "className": "",
-        "visible": true,
-        "disabled": false,
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": ""
-    },
-    {
         "id": "c1edc9ba097ca7fc",
         "type": "ui-theme",
         "name": "Smart Parcel Theme",
         "colors": {
-            "surface": "#fcfcfd",
-            "primary": "#0d74ce",
-            "bgPage": "#f9f9fb",
-            "groupBg": "#ffffff",
-            "groupOutline": "#d9d9e0"
+            "surface": "#ffffff",
+            "primary": "#315c49",
+            "bgPage": "#f3f4ef",
+            "groupBg": "#f3f4ef",
+            "groupOutline": "#f3f4ef"
         },
         "sizes": {
             "density": "default",
@@ -121,7 +57,7 @@
     {
         "id": "c50b01e0b05995e0",
         "type": "ui-page",
-        "name": "Home",
+        "name": "Overview",
         "ui": "f4fcc5a870a977de",
         "path": "/home",
         "icon": "home",
@@ -156,470 +92,42 @@
         "disabled": "false"
     },
     {
-        "id": "c1753b53c97d9d84",
-        "type": "ui-group",
-        "name": "Latest Parcel Photo",
-        "page": "c50b01e0b05995e0",
-        "width": 6,
-        "height": 1,
-        "order": 2,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": ""
-    },
-    {
-        "id": "722f02da978d5d5a",
-        "type": "ui-group",
-        "name": "Event History",
-        "page": "c50b01e0b05995e0",
-        "width": "12",
-        "height": 1,
-        "order": 3,
-        "showTitle": true,
-        "className": "",
-        "visible": "true",
-        "disabled": "false",
-        "groupType": "default",
-        "keepLoaded": false,
-        "tab": ""
-    },
-    {
         "id": "30feb289bdfbcc27",
         "type": "ui-group",
-        "name": "Real-Time Status",
+        "name": "Smart Parcel Box",
         "page": "c50b01e0b05995e0",
-        "width": 6,
+        "width": 12,
         "height": 1,
         "order": 1,
-        "showTitle": true,
+        "showTitle": false,
         "className": "",
         "visible": "true",
         "disabled": "false",
         "groupType": "default",
         "keepLoaded": false,
         "tab": ""
-    },
-    {
-        "id": "6918ebe2d1ac33bd",
-        "type": "inject",
-        "z": "865f975672059317",
-        "name": "Parcel_Received",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "parcel received",
-        "payloadType": "str",
-        "x": 200,
-        "y": 180,
-        "wires": [
-            [
-                "f26f04dfdf17eb5f",
-                "06883d437e0559c5"
-            ]
-        ]
-    },
-    {
-        "id": "4c8162dcf00e3794",
-        "type": "inject",
-        "z": "865f975672059317",
-        "name": "Nothing",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "no parcel currently",
-        "payloadType": "str",
-        "x": 170,
-        "y": 260,
-        "wires": [
-            [
-                "f26f04dfdf17eb5f"
-            ]
-        ]
-    },
-    {
-        "id": "f26f04dfdf17eb5f",
-        "type": "ui-text",
-        "z": "865f975672059317",
-        "group": "30feb289bdfbcc27",
-        "order": 4,
-        "width": 0,
-        "height": 0,
-        "name": "Parcel Status",
-        "label": "Parcel Status",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "style": false,
-        "font": "",
-        "fontSize": 16,
-        "color": "#717171",
-        "wrapText": false,
-        "className": "",
-        "value": "payload",
-        "valueType": "msg",
-        "x": 470,
-        "y": 220,
-        "wires": []
-    },
-    {
-        "id": "2a1d5cc8b768a376",
-        "type": "inject",
-        "z": "865f975672059317",
-        "name": "Simulate Lock",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "Locked",
-        "payloadType": "str",
-        "x": 170,
-        "y": 360,
-        "wires": [
-            [
-                "c62fdb38f7ddc5e7"
-            ]
-        ]
-    },
-    {
-        "id": "4aa413339d4662c9",
-        "type": "inject",
-        "z": "865f975672059317",
-        "name": "Simulate Unlock",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "Unlocked",
-        "payloadType": "str",
-        "x": 180,
-        "y": 440,
-        "wires": [
-            [
-                "c62fdb38f7ddc5e7"
-            ]
-        ]
-    },
-    {
-        "id": "c62fdb38f7ddc5e7",
-        "type": "ui-text",
-        "z": "865f975672059317",
-        "group": "30feb289bdfbcc27",
-        "order": 3,
-        "width": 0,
-        "height": 0,
-        "name": "Lock Status",
-        "label": "Lock Status",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "style": false,
-        "font": "",
-        "fontSize": 16,
-        "color": "#717171",
-        "wrapText": false,
-        "className": "",
-        "value": "payload",
-        "valueType": "msg",
-        "x": 430,
-        "y": 400,
-        "wires": []
-    },
-    {
-        "id": "06883d437e0559c5",
-        "type": "function",
-        "z": "865f975672059317",
-        "name": "Get Delivery Time",
-        "func": "msg.payload = new Date().toLocaleString(\"en-GB\", {\n    timeZone: \"Asia/Taipei\",\n    hour12: false\n});\n\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 490,
-        "y": 100,
-        "wires": [
-            [
-                "5d2c2ac6a92ac89b"
-            ]
-        ]
-    },
-    {
-        "id": "5d2c2ac6a92ac89b",
-        "type": "ui-text",
-        "z": "865f975672059317",
-        "group": "30feb289bdfbcc27",
-        "order": 2,
-        "width": 0,
-        "height": 0,
-        "name": "Delivery Time",
-        "label": "Delivery Time",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "style": false,
-        "font": "",
-        "fontSize": 16,
-        "color": "#717171",
-        "wrapText": false,
-        "className": "",
-        "value": "payload",
-        "valueType": "msg",
-        "x": 680,
-        "y": 100,
-        "wires": []
-    },
-    {
-        "id": "4410d2f8f520d6cd",
-        "type": "inject",
-        "z": "865f975672059317",
-        "name": "Simulate Door Open",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "Door Open",
-        "payloadType": "str",
-        "x": 190,
-        "y": 520,
-        "wires": [
-            [
-                "050a8f471cb22683"
-            ]
-        ]
-    },
-    {
-        "id": "d44c1a8345d3e181",
-        "type": "inject",
-        "z": "865f975672059317",
-        "name": "Simulate Door Closed",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "Door Closed",
-        "payloadType": "str",
-        "x": 200,
-        "y": 600,
-        "wires": [
-            [
-                "050a8f471cb22683"
-            ]
-        ]
-    },
-    {
-        "id": "050a8f471cb22683",
-        "type": "ui-text",
-        "z": "865f975672059317",
-        "group": "30feb289bdfbcc27",
-        "order": 1,
-        "width": 0,
-        "height": 0,
-        "name": "Door Status",
-        "label": "Door Status",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "style": false,
-        "font": "",
-        "fontSize": 16,
-        "color": "#717171",
-        "wrapText": false,
-        "className": "",
-        "value": "payload",
-        "valueType": "msg",
-        "x": 450,
-        "y": 560,
-        "wires": []
     },
     {
         "id": "0c17d66e924277ef",
         "type": "ui-template",
         "z": "865f975672059317",
-        "group": "c1753b53c97d9d84",
+        "group": "30feb289bdfbcc27",
         "page": "",
         "ui": "",
-        "name": "Parcel Photo",
+        "name": "Smart Parcel Dashboard",
         "order": 1,
-        "width": 0,
+        "width": 12,
         "height": 0,
         "head": "",
-        "format": "\n<template>\n    <div style=\"text-align: center; padding: 15px;\">\n\n        <img\n            v-if=\"msg && msg.payload\"\n            :src=\"msg.payload\"\n            style=\"width: 100%; max-height: 300px;\n                   object-fit: contain; border-radius: 12px;\"\n        />\n\n        <div v-else style=\"padding: 40px; color: #888;\">\n            <div style=\"font-size: 48px;\">📦</div>\n            <p>No parcel photo available</p>\n        </div>\n\n    </div>\n</template>\n",
+        "format": "\n<template>\n<div class=\"spb\">\n\n    <header class=\"spb-header\">\n        <div>\n            <div class=\"spb-eyebrow\">\n                PERSONAL DELIVERY STATION\n            </div>\n            <h1>Smart Parcel Box</h1>\n            <p>智慧包裹箱管理系統</p>\n        </div>\n\n        <div :class=\"['spb-pill', online ? 'green' : 'gray']\">\n            <span class=\"spb-dot\"></span>\n            {{ online ? 'Online' : 'Offline' }}\n        </div>\n    </header>\n\n    <div v-if=\"!online\" class=\"spb-warning\">\n        System disconnected · 顯示最後接收的資料\n    </div>\n\n    <div class=\"spb-grid\">\n\n        <div class=\"spb-card spb-main\">\n            <div class=\"spb-label\">PARCEL STATUS</div>\n\n            <div :class=\"[\n                'spb-large',\n                !hasData ? 'muted' :\n                state.parcel_present ? 'red-text' : 'green-text'\n            ]\">\n                {{ !hasData ? 'Unknown' :\n                   state.parcel_present ? 'Occupied' : 'Available' }}\n            </div>\n\n            <p>\n                {{ !hasData ? '等待系統連線' :\n                   state.parcel_present ?\n                   '包裹已送達，等待取件' :\n                   '目前空箱，可以投遞' }}\n            </p>\n\n            <small>\n                {{ state.parcel_state_confirmed === false ?\n                   'Status inferred from RFID records' : '' }}\n            </small>\n        </div>\n\n        <div class=\"spb-card\">\n            <div class=\"spb-label\">LOCK STATUS</div>\n            <h2>{{ !hasData ? '--' :\n                   state.locked ? 'Locked' : 'Unlocked' }}</h2>\n            <p>門鎖控制狀態</p>\n        </div>\n\n        <div class=\"spb-card\">\n            <div class=\"spb-label\">DOOR STATUS</div>\n            <h2>{{ !hasData ? '--' :\n                   state.door_closed ? 'Closed' : 'Open' }}</h2>\n            <p>磁簧開關狀態</p>\n        </div>\n\n        <div class=\"spb-card spb-main\">\n            <div class=\"spb-label\">CURRENT OPERATION</div>\n            <h2>{{ operation }}</h2>\n        </div>\n\n        <div class=\"spb-card spb-photo\">\n            <div class=\"spb-label\">LATEST DELIVERY PHOTO</div>\n\n            <img v-if=\"state.photo\"\n                 :src=\"state.photo\"\n                 alt=\"Latest parcel photo\">\n\n            <div v-else class=\"spb-placeholder\">\n                <div style=\"font-size:42px\">📦</div>\n                {{ state.camera_busy ?\n                   'Capturing photo...' :\n                   'No parcel photo available' }}\n            </div>\n\n            <p>{{ formatTime(state.delivery_time) }}</p>\n        </div>\n\n        <div class=\"spb-card spb-times\">\n            <div class=\"spb-label\">DELIVERY INFORMATION</div>\n\n            <h3>Last Delivery</h3>\n            <p>{{ formatTime(state.delivery_time) }}</p>\n\n            <hr>\n\n            <h3>Last Pickup</h3>\n            <p>{{ formatTime(pickupTime) }}</p>\n        </div>\n\n        <div class=\"spb-card spb-history\">\n            <div class=\"spb-label\">TRANSACTION HISTORY</div>\n\n            <div class=\"spb-table-wrap\">\n                <table>\n                    <thead>\n                        <tr>\n                            <th>Time</th>\n                            <th>Event</th>\n                            <th>Result</th>\n<th>Photo</th>\n                        </tr>\n                    </thead>\n\n                    <tbody>\n                        <tr v-for=\"(event,index) in history\"\n                            :key=\"index\">\n                            <td>{{ formatTime(event.Time) }}</td>\n                            <td>{{ event.Event }}</td>\n                            <td>\n                                <span :class=\"[\n                                    'spb-result',\n                                    event.Result === 'Denied' ||\n                                    event.Result === 'Failed'\n                                    ? 'red-text' : 'green-text'\n                                ]\">\n                                    {{ event.Result }}\n                                </span>\n                            </td>\n                            <td>\n                                <button\n                                    v-if=\"event.Photo\"\n                                    class=\"spb-view-button\"\n                                    @click=\"showPhoto(event)\">\n                                    View Photo\n                                </button>\n                                <span v-else>—</span>\n                            </td>\n                        </tr>\n                    </tbody>\n                </table>\n\n                <p v-if=\"!history.length\">\n                    No transaction records\n                </p>\n            </div>\n        </div>\n    </div>\n\n    \n    <div v-if=\"selectedPhoto\"\n         class=\"spb-modal-overlay\"\n         @click.self=\"closePhoto\">\n\n        <div class=\"spb-modal\">\n\n            <div class=\"spb-modal-header\">\n                <h2>Delivery Photo</h2>\n                <button\n                    class=\"spb-close-button\"\n                    @click=\"closePhoto\">\n                    ✕\n                </button>\n            </div>\n\n            <img\n                :src=\"selectedPhoto.Photo\"\n                alt=\"Historical delivery photo\">\n\n            <p>\n                Delivery Time:\n                {{ formatTime(selectedPhoto.Time) }}\n            </p>\n\n            <button\n                class=\"spb-view-button\"\n                @click=\"closePhoto\">\n                Close\n            </button>\n\n        </div>\n    </div>\n\n<footer>\n        Smart Parcel Box · IoT Final Project\n    </footer>\n</div>\n</template>\n\n<script>\nexport default {\n    data() {\n        return {\n            now: Date.now(),\n            timer: null,\n            selectedPhoto: null\n        }\n    },\n\n    computed: {\n        state() {\n            return this.msg?.payload || {}\n        },\n\n        hasData() {\n            return typeof this.state.parcel_present === 'boolean'\n        },\n\n        online() {\n            return this.hasData &&\n                !!this.state.received_at &&\n                this.now - this.state.received_at < 15000\n        },\n\n        history() {\n            return Array.isArray(this.state.history)\n                ? this.state.history : []\n        },\n\n        pickupTime() {\n            const event = this.history.find(\n                e => e.Event === 'Parcel Pickup'\n            )\n            return event?.Time || null\n        },\n\n        operation() {\n            if (!this.hasData) return 'Waiting for connection'\n\n            if (this.state.unexpected_door_open)\n                return 'System Error'\n\n            if (this.state.delivery_session)\n                return 'Delivery in Progress'\n\n            if (this.state.pickup_session)\n                return 'Pickup in Progress'\n\n            if (this.state.camera_busy)\n                return 'Capturing Photo'\n\n            const names = {\n                EMPTY: 'Ready for Delivery',\n                PARCEL_ARRIVED: 'Waiting for Pickup',\n                ACCESS_DENIED: 'Access Denied',\n                BOX_OCCUPIED: 'Box Occupied',\n                NO_PARCEL: 'No Parcel',\n                ERROR: 'System Error'\n            }\n\n            return names[this.state.status] ||\n                   this.state.status || '--'\n        }\n    },\n\n    methods: {\n\n        showPhoto(event) {\n            this.selectedPhoto = event\n        },\n\n        closePhoto() {\n            this.selectedPhoto = null\n        },\n\n        formatTime(value) {\n            if (!value) return '--'\n\n            const d = new Date(value)\n\n            if (Number.isNaN(d.getTime()))\n                return value\n\n            return d.toLocaleString('zh-TW', {\n                timeZone: 'Asia/Taipei',\n                hour12: false\n            })\n        }\n    },\n\n    mounted() {\n        this.timer = setInterval(() => {\n            this.now = Date.now()\n        }, 1000)\n    },\n\n    unmounted() {\n        clearInterval(this.timer)\n    }\n}\n</script>\n\n<style>\n.spb {\n    font-family: -apple-system, BlinkMacSystemFont,\n                 \"Noto Sans TC\", sans-serif;\n    color: #263d34;\n    padding: 12px;\n    width: 100%;\n    max-width: 1200px;\n    min-width: 0;\n    justify-self: stretch;\n    box-sizing: border-box;\n    margin: 0 auto;\n}\n\n.spb-header {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 15px;\n    margin-bottom: 24px;\n}\n\n.spb-header h1 {\n    font-size: 30px;\n    font-weight: 750;\n    margin: 6px 0;\n}\n\n.spb-eyebrow,\n.spb-label {\n    font-size: 11px;\n    letter-spacing: 1.5px;\n    font-weight: 700;\n    color: #77847a;\n}\n\n.spb-grid {\n    display: grid;\n    grid-template-columns: repeat(6, minmax(0, 1fr));\n    gap: 16px;\n    width: 100%;\n}\n\n.spb-card {\n    background: white;\n    border: 1px solid #e2e6df;\n    border-radius: 18px;\n    padding: 22px;\n    box-shadow: 0 3px 10px #243d3507;\n}\n\n.spb-grid > .spb-card {\n    grid-column: span 2;\n    min-width: 0;\n    overflow-wrap: anywhere;\n}\n\n.spb-grid > .spb-card:nth-child(4) {\n    grid-column: 5 / 7;\n    grid-row: 2;\n}\n\n.spb-grid > .spb-photo {\n    grid-column: 1 / 5;\n    grid-row: 2 / 4;\n}\n\n.spb-grid > .spb-times {\n    grid-column: 5 / 7;\n    grid-row: 3;\n}\n\n.spb-grid > .spb-history {\n    grid-column: 1 / -1;\n}\n\n.spb-card h2 {\n    margin: 12px 0 5px;\n    font-size: 24px;\n}\n\n.spb-card h3 {\n    margin-top: 18px;\n    font-size: 16px;\n}\n\n.spb p {\n    color: #758077;\n    margin: 8px 0;\n    font-size: 14px;\n}\n\n.spb small {\n    color: #8a948c;\n}\n\n.spb-large {\n    font-size: 38px;\n    font-weight: 750;\n    margin: 10px 0;\n}\n\n.spb-pill {\n    display: inline-flex;\n    align-items: center;\n    gap: 7px;\n    padding: 7px 13px;\n    border-radius: 30px;\n    font-size: 13px;\n}\n\n.spb-dot {\n    width: 8px;\n    height: 8px;\n    background: currentColor;\n    border-radius: 50%;\n}\n\n.spb .green {\n    color: #34734e;\n    background: #e2efe4;\n}\n\n.spb .gray {\n    color: #777;\n    background: #e9e9e9;\n}\n\n.spb .green-text {\n    color: #34734e;\n}\n\n.spb .red-text {\n    color: #bc5149;\n}\n\n.spb .muted {\n    color: #888;\n}\n\n.spb-photo img {\n    display: block;\n    width: 100%;\n    max-height: 340px;\n    object-fit: contain;\n    border-radius: 12px;\n    background: #eef0eb;\n    margin: 16px 0;\n}\n\n.spb-placeholder {\n    background: #edf0e9;\n    border-radius: 12px;\n    min-height: 200px;\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    justify-content: center;\n    color: #829080;\n    margin: 16px 0;\n}\n\n.spb hr {\n    border: 0;\n    border-top: 1px solid #e6e9e2;\n    margin: 20px 0;\n}\n\n.spb-table-wrap {\n    overflow: auto;\n    max-height: 420px;\n}\n\n.spb table {\n    width: 100%;\n    border-collapse: collapse;\n    margin-top: 15px;\n}\n\n.spb th,\n.spb td {\n    text-align: left;\n    padding: 12px 8px;\n    border-bottom: 1px solid #edf0eb;\n    font-size: 13px;\n    white-space: nowrap;\n}\n\n.spb th {\n    color: #748276;\n}\n\n.spb-result {\n    font-weight: 600;\n}\n\n.spb-warning {\n    background: #eceee8;\n    color: #687267;\n    padding: 12px;\n    border-radius: 10px;\n    margin-bottom: 16px;\n}\n\n.spb footer {\n    text-align: center;\n    color: #8a948c;\n    font-size: 11px;\n    margin: 25px 0 10px;\n}\n\n@media (max-width: 850px) {\n    .spb-grid {\n        grid-template-columns: 1fr;\n    }\n\n    .spb-grid > .spb-card,\n    .spb-grid > .spb-card:nth-child(4) {\n        grid-column: 1 / -1;\n        grid-row: auto;\n    }\n\n    .spb-header h1 {\n        font-size: 24px;\n    }\n\n    .spb-card {\n        padding: 16px;\n    }\n}\n\n.spb-view-button {\n    background: #e2efe4;\n    color: #34734e;\n    border: 1px solid #c7dfcd;\n    padding: 8px 14px;\n    border-radius: 8px;\n    font-weight: 600;\n    cursor: pointer;\n}\n\n.spb-view-button:hover {\n    background: #d1e6d6;\n}\n\n.spb-modal-overlay {\n    position: fixed;\n    inset: 0;\n    z-index: 9999;\n    background: rgba(0, 0, 0, 0.55);\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    padding: 20px;\n}\n\n.spb-modal {\n    background: white;\n    color: #263d34;\n    width: min(800px, 95vw);\n    max-height: 90vh;\n    overflow: auto;\n    border-radius: 18px;\n    padding: 24px;\n    box-shadow: 0 15px 50px #0003;\n}\n\n.spb-modal-header {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    gap: 15px;\n    margin-bottom: 16px;\n}\n\n.spb-modal-header h2 {\n    font-size: 24px;\n    margin: 0;\n}\n\n.spb-modal img {\n    width: 100%;\n    max-height: 65vh;\n    object-fit: contain;\n    background: #edf0e9;\n    border-radius: 12px;\n}\n\n.spb-close-button {\n    background: #eef0eb;\n    color: #263d34;\n    border: none;\n    border-radius: 50%;\n    width: 36px;\n    height: 36px;\n    cursor: pointer;\n}\n\n</style>\n",
         "noerr": 0,
         "storeOutMessages": true,
-        "passthru": true,
+        "passthru": false,
         "resendOnRefresh": true,
         "templateScope": "local",
         "className": "",
         "x": 510,
         "y": 720,
-        "wires": [
-            []
-        ]
-    },
-    {
-        "id": "c33f70e40586bc95",
-        "type": "inject",
-        "z": "865f975672059317",
-        "name": "Simulate Parcel Photo",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "\thttps://placehold.co/600x400?text=Parcel+Photo",
-        "payloadType": "str",
-        "x": 220,
-        "y": 720,
-        "wires": [
-            [
-                "0c17d66e924277ef"
-            ]
-        ]
-    },
-    {
-        "id": "f3604c0a1255f677",
-        "type": "inject",
-        "z": "865f975672059317",
-        "name": "Simulate History",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "",
-        "payloadType": "date",
-        "x": 200,
-        "y": 840,
-        "wires": [
-            [
-                "092a937c0ca25e42"
-            ]
-        ]
-    },
-    {
-        "id": "092a937c0ca25e42",
-        "type": "function",
-        "z": "865f975672059317",
-        "name": "Generate Sample History",
-        "func": "\nmsg.payload = [\n    {\n        Time: \"2026-12-01 13:20:35\",\n        Event: \"Parcel Delivery\",\n        Result: \"Success\"\n    },\n    {\n        Time: \"2026-12-01 13:35:12\",\n        Event: \"RFID Verification\",\n        Result: \"Denied\"\n    },\n    {\n        Time: \"2026-12-01 13:40:08\",\n        Event: \"RFID Verification\",\n        Result: \"Granted\"\n    },\n    {\n        Time: \"2026-12-01 13:41:22\",\n        Event: \"Parcel Pickup\",\n        Result: \"Success\"\n    }\n];\n\nreturn msg;\n",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 430,
-        "y": 840,
-        "wires": [
-            [
-                "4635216e189fba35"
-            ]
-        ]
-    },
-    {
-        "id": "4635216e189fba35",
-        "type": "ui-table",
-        "z": "865f975672059317",
-        "group": "722f02da978d5d5a",
-        "name": "Event History Table",
-        "label": "",
-        "order": 1,
-        "width": 0,
-        "height": 0,
-        "maxrows": 0,
-        "passthru": false,
-        "autocols": true,
-        "showSearch": true,
-        "deselect": true,
-        "selectionType": "none",
-        "columns": [],
-        "mobileBreakpoint": "sm",
-        "mobileBreakpointType": "defaults",
-        "action": "append",
-        "className": "",
-        "x": 770,
-        "y": 840,
         "wires": [
             []
         ]
@@ -638,7 +146,6 @@
         "y": 1100,
         "wires": [
             [
-                "7e6cc1588c77f084",
                 "93c16f0233b48b0e"
             ]
         ]
@@ -659,8 +166,8 @@
         "type": "function",
         "z": "865f975672059317",
         "name": "Process System Data",
-        "func": "\nconst data = msg.payload;\n\nif (!data || typeof data.parcel_present !== \"boolean\"\n    || typeof data.locked !== \"boolean\"\n    || typeof data.door_closed !== \"boolean\"\n    || !Array.isArray(data.history)) {\n\n    msg.statusCode = 400;\n    msg.payload = {\n        success: false,\n        error: \"Invalid system data\"\n    };\n\n    return [null, null, null, null, null, null, msg];\n}\n\n// Output 1: Parcel Status\nconst parcel = {\n    payload: data.parcel_present\n        ? \"Parcel Arrived\"\n        : \"No Parcel\"\n};\n\n// Output 2: Lock Status\nconst lock = {\n    payload: data.locked\n        ? \"Locked\"\n        : \"Unlocked\"\n};\n\n// Output 3: Door Status\nconst door = {\n    payload: data.door_closed\n        ? \"Door Closed\"\n        : \"Door Open\"\n};\n\n// Output 4: Delivery Time\nconst time = {\n    payload: data.delivery_time || \"--\"\n};\n\n// Output 5: Parcel Photo\nconst photo = {\n    payload: data.photo || \"\"\n};\n\n// Output 6: Event History\nconst history = {\n    payload: data.history\n};\n\n// Output 7: HTTP Response\nmsg.statusCode = 200;\n\nmsg.payload = {\n    success: true,\n    message: \"Dashboard updated\"\n};\n\nreturn [\n    parcel,\n    lock,\n    door,\n    time,\n    photo,\n    history,\n    msg\n];\n",
-        "outputs": 7,
+        "func": "\nconst data = msg.payload;\n\nif (!data ||\n    typeof data.parcel_present !== \"boolean\" ||\n    typeof data.locked !== \"boolean\" ||\n    typeof data.door_closed !== \"boolean\" ||\n    !Array.isArray(data.history)) {\n\n    msg.statusCode = 400;\n    msg.payload = {\n        success: false,\n        error: \"Invalid system data\"\n    };\n\n    return [null, msg];\n}\n\nconst dashboard = {\n    payload: {\n        ...data,\n        received_at: Date.now()\n    }\n};\n\nmsg.statusCode = 200;\nmsg.payload = {\n    success: true,\n    message: \"Dashboard updated\"\n};\n\nreturn [dashboard, msg];\n",
+        "outputs": 2,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -670,43 +177,11 @@
         "y": 1260,
         "wires": [
             [
-                "f26f04dfdf17eb5f"
-            ],
-            [
-                "c62fdb38f7ddc5e7"
-            ],
-            [
-                "050a8f471cb22683"
-            ],
-            [
-                "5d2c2ac6a92ac89b"
-            ],
-            [
                 "0c17d66e924277ef"
-            ],
-            [
-                "4635216e189fba35"
             ],
             [
                 "bf4e1195ebb3bdae"
             ]
         ]
-    },
-    {
-        "id": "7e6cc1588c77f084",
-        "type": "debug",
-        "z": "865f975672059317",
-        "name": "Incoming System Data",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 840,
-        "y": 1100,
-        "wires": []
     }
 ]

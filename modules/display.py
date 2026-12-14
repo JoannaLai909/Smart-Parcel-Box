@@ -16,6 +16,21 @@ LCD_ROWS = 2
 
 
 STATUS_MAP = {
+    config.STATUS_DELIVERY_OPEN: (
+        "Delivery Mode",
+        "Put Parcel In",
+        "GREEN"
+    ),
+    config.STATUS_BOX_OCCUPIED: (
+        "Box Occupied",
+        "Delivery denied",
+        "RED"
+    ),
+    config.STATUS_NO_PARCEL: (
+        "No Parcel",
+        "Pickup denied",
+        "GREEN"
+    ),
     config.STATUS_EMPTY: (
         "Box Empty",
         "System Ready",
@@ -145,7 +160,7 @@ def _update_lcd(line1, line2):
     )
 
 
-def show_status(status):
+def show_status(status, parcel_present=None):
     """根據共用系統狀態更新 LCD 與 LED。"""
     global _current_status, _current_led
 
@@ -160,6 +175,11 @@ def show_status(status):
         )
 
     line1, line2, led = STATUS_MAP[status]
+
+    # RFID mode: LED indicates occupancy,
+    # independently of the LCD message.
+    if parcel_present is not None:
+        led = "RED" if parcel_present else "GREEN"
 
     if not config.SIMULATION_MODE:
         if (

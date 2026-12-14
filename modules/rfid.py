@@ -15,6 +15,9 @@ AUTHORIZED_UIDS = {
     "123456789",
     "987654321"
 }
+ROLE_DELIVERY = "DELIVERY"
+ROLE_PICKUP = "PICKUP"
+ROLE_UNKNOWN = "UNKNOWN"
 
 _initialized = False
 _pending_cards = deque()
@@ -154,6 +157,23 @@ def verify_card(uid):
         print("[RFID] Access denied")
 
     return authorized
+
+
+def get_card_role(uid):
+    """Identify the role of an RFID card."""
+
+    if uid is None:
+        return ROLE_UNKNOWN
+
+    uid = str(uid).strip().upper()
+
+    if uid == config.DELIVERY_UID:
+        return ROLE_DELIVERY
+
+    if uid == config.PICKUP_UID:
+        return ROLE_PICKUP
+
+    return ROLE_UNKNOWN
 
 
 def cleanup():

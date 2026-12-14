@@ -3,6 +3,8 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
+import config
+
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 PHOTO_DIR = PROJECT_DIR / "photos"
 
@@ -14,10 +16,11 @@ def take_photo():
     Returns:
         str: Saved image path.
     """
-    PHOTO_DIR.mkdir(parents=True, exist_ok=True)
+    photo_dir = Path(config.PHOTO_DIR)
+    photo_dir.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    photo_path = PHOTO_DIR / f"parcel_{timestamp}.jpg"
+    photo_path = photo_dir / f"parcel_{timestamp}.jpg"
 
     command = [
         "rpicam-still",

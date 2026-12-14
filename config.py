@@ -9,7 +9,17 @@ DATA_DIR = BASE_DIR / "data"
 DB_PATH = DATA_DIR / "parcel_box.db"
 
 # Development mode
+# Development mode
 SIMULATION_MODE = True
+
+# Parcel detection mode
+# ULTRASONIC: automatic parcel detection
+# RFID: manual delivery confirmation
+PARCEL_DETECTION_MODE = "RFID"
+
+# RFID role configuration
+DELIVERY_UID = "27B6E4A9"
+PICKUP_UID = "89F3DB2A"
 
 # ==============================
 # GPIO configuration (BCM)
@@ -49,6 +59,9 @@ STATUS_DOOR_UNLOCKED = "DOOR_UNLOCKED"
 STATUS_DOOR_OPEN = "DOOR_OPEN"
 STATUS_PARCEL_PICKED_UP = "PARCEL_PICKED_UP"
 STATUS_ERROR = "ERROR"
+STATUS_DELIVERY_OPEN = "DELIVERY_OPEN"
+STATUS_BOX_OCCUPIED = "BOX_OCCUPIED"
+STATUS_NO_PARCEL = "NO_PARCEL"
 
 # Event types
 EVENT_DELIVERY = "DELIVERY"

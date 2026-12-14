@@ -25,6 +25,27 @@ class TestParcelBoxSystem(unittest.TestCase):
 
     def setUp(self):
 
+        self.original_detection_mode = config.PARCEL_DETECTION_MODE
+        self.original_simulation_mode = config.SIMULATION_MODE
+
+        self.addCleanup(
+            setattr,
+            config,
+            "PARCEL_DETECTION_MODE",
+            self.original_detection_mode
+        )
+
+        self.addCleanup(
+            setattr,
+            config,
+            "SIMULATION_MODE",
+            self.original_simulation_mode
+        )
+
+        config.PARCEL_DETECTION_MODE = "ULTRASONIC"
+        config.SIMULATION_MODE = True
+
+
         self.temp_dir = TemporaryDirectory()
 
         self.original_db = config.DB_PATH
